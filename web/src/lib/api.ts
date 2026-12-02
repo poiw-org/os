@@ -146,6 +146,12 @@ export async function setAdmin(userId: string, admin: boolean) {
 	if (error) throw error;
 }
 
+/** Blocking signs the user out, bans sign-in and disables their keys (see set_blocked). */
+export async function setBlocked(userId: string, blocked: boolean) {
+	const { error } = await supabase.rpc('set_blocked', { target: userId, blocked });
+	if (error) throw error;
+}
+
 // The algorithm named in a token's header, or undefined when it cannot be read.
 function jwtAlgorithm(jwt: string | null) {
 	try {

@@ -192,6 +192,17 @@ export const pages: Record<string, string> = {
 	'{who} is now an admin.': 'Το άτομο {who} είναι πλέον admin.',
 	'{who} is no longer an admin.': 'Το άτομο {who} δεν είναι πια admin.',
 	'Could not change the role.': 'Δεν άλλαξε ο ρόλος.',
+	'Block user': 'Αποκλεισμός',
+	'Unblock user': 'Άρση αποκλεισμού',
+	'Block user?': 'Να αποκλειστεί το άτομο;',
+	'{who} will be signed out and unable to sign in. Their keys are disabled and no key can be issued to them until they are unblocked.':
+		'Το άτομο {who} θα αποσυνδεθεί και δεν θα μπορεί να συνδεθεί. Τα κλειδιά του απενεργοποιούνται και δεν μπορεί να του δοθεί κλειδί μέχρι να αρθεί ο αποκλεισμός.',
+	'Unblock user?': 'Να αρθεί ο αποκλεισμός;',
+	'{who} will be able to sign in again. Their keys stay disabled until you enable them.':
+		'Το άτομο {who} θα μπορεί να συνδεθεί ξανά. Τα κλειδιά του μένουν απενεργοποιημένα μέχρι να τα ενεργοποιήσεις.',
+	'{who} is blocked.': 'Το άτομο {who} αποκλείστηκε.',
+	'{who} is unblocked.': 'Ο αποκλεισμός του ατόμου {who} άρθηκε.',
+	'Could not change the block.': 'Δεν άλλαξε ο αποκλεισμός.',
 	admin: 'admin',
 	'Reset 2FA': 'Επαναφορά 2FA',
 	'First name': 'Όνομα',

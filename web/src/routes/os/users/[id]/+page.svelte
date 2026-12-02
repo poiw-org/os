@@ -15,6 +15,7 @@
 		resetSecondFactors,
 		saveAnswers,
 		setAdmin,
+		setBlocked,
 		toActivity,
 		toEntry,
 		toKeySummary
@@ -41,6 +42,7 @@
 	let user = $state.raw<UserSummary>();
 	let admin = $state(false);
 	let changingRole = $state(false);
+	let changingBlock = $state(false);
 	let loadError = $state('');
 	// The database refuses changes to your own role, so the control is hidden for yourself.
 	const self = userId === page.data.user.id;
@@ -218,6 +220,46 @@
 			changingRole = false;
 		}
 	};
+
+	const toggleBlocked = async () => {
+		if (!user) return;
+		const blocked = !user.blocked;
+		const accepted = await ask(
+			blocked
+				? {
+						title: t('Block user?'),
+						message: t(
+							'{who} will be signed out and unable to sign in. Their keys are disabled and no key can be issued to them until they are unblocked.',
+							{ who: withName(user) }
+						),
+						confirmLabel: t('Block user'),
+						tone: 'danger'
+					}
+				: {
+						title: t('Unblock user?'),
+						message: t(
+							'{who} will be able to sign in again. Their keys stay disabled until you enable them.',
+							{ who: withName(user) }
+						),
+						confirmLabel: t('Unblock user')
+					}
+		);
+		if (!accepted) return;
+		changingBlock = true;
+		try {
+			await setBlocked(user.id, blocked);
+			user = { ...user, blocked };
+			toast.success(
+				blocked
+					? t('{who} is blocked.', { who: withName(user) })
+					: t('{who} is unblocked.', { who: withName(user) })
+			);
+		} catch (e) {
+			toast.error(e instanceof Error ? e.message : t('Could not change the block.'));
+		} finally {
+			changingBlock = false;
+		}
+	};
 </script>
 
 <svelte:head>
@@ -252,6 +294,11 @@
 					{#if !self}
 						<button class="btn" onclick={toggleAdmin} disabled={changingRole}
 							>{admin ? t('Remove admin') : t('Make admin')}</button
+						>
+						<button
+							class="btn {user.blocked ? '' : 'text-red-500'}"
+							onclick={toggleBlocked}
+							disabled={changingBlock}>{user.blocked ? t('Unblock user') : t('Block user')}</button
 						>
 					{/if}
 					<button class="btn" onclick={resetFactors} disabled={resetting}>{t('Reset 2FA')}</button>

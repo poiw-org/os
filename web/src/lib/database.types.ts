@@ -311,6 +311,10 @@ export type Database = {
 				Args: { target: string; admin: boolean };
 				Returns: undefined;
 			};
+			set_blocked: {
+				Args: { target: string; blocked: boolean };
+				Returns: undefined;
+			};
 		};
 		Enums: { [_ in never]: never };
 		CompositeTypes: { [_ in never]: never };
