@@ -453,6 +453,7 @@ export const test = base.extend<{ api: ApiState; signedIn: boolean }>({
 						starts_at: '2026-03-03T17:00:00.000Z',
 						ends_at: '2026-03-03T20:00:00.000Z',
 						location: 'lab',
+						place: null,
 						link: null,
 						image_path: null,
 						private: false,

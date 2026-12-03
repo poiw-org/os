@@ -1128,7 +1128,7 @@ export async function saveAnswers(userId: string, a: OnboardingAnswers) {
 // ---------------------------------------------------------------- events
 
 const EVENT_COLUMNS =
-	'id, title, description, starts_at, ends_at, location, link, image_path, private, series_id, created_by, discord_event_id';
+	'id, title, description, starts_at, ends_at, location, place, link, image_path, private, series_id, created_by, discord_event_id';
 const EVENT_IMAGES = 'event-images';
 const IMAGE_TYPES: Record<string, string> = {
 	'image/jpeg': 'jpg',
@@ -1154,7 +1154,8 @@ export const toLabEvent = (row: Raw): LabEvent => ({
 	description: row.description as string,
 	startsAt: new Date(row.starts_at as string),
 	endsAt: new Date(row.ends_at as string),
-	location: row.location === 'online' ? 'online' : 'lab',
+	location: row.location === 'online' || row.location === 'place' ? row.location : 'lab',
+	place: (row.place as string | null) ?? null,
 	link: (row.link as string | null) ?? null,
 	imagePath: (row.image_path as string | null) ?? null,
 	private: Boolean(row.private),
@@ -1207,7 +1208,7 @@ export function occurrences(start: Date, everyWeeks: number, until: Date) {
 
 export type EventFields = Pick<
 	LabEvent,
-	'title' | 'description' | 'startsAt' | 'endsAt' | 'location' | 'link' | 'private'
+	'title' | 'description' | 'startsAt' | 'endsAt' | 'location' | 'place' | 'link' | 'private'
 >;
 
 const notAllowed = () => new Error(translate('Only its author or an admin can change this event.'));
@@ -1246,6 +1247,7 @@ export async function saveEvent(
 		title: fields.title.trim(),
 		description: fields.description.trim(),
 		location: fields.location,
+		place: fields.location === 'place' ? fields.place?.trim() || null : null,
 		link: fields.link?.trim() || null,
 		image_path: imagePath,
 		private: fields.private
@@ -1301,6 +1303,7 @@ export const eventIcs = (event: LabEvent) =>
 					starts_at: event.startsAt.toISOString(),
 					ends_at: event.endsAt.toISOString(),
 					location: event.location,
+					place: event.place,
 					link: event.link
 				}
 			])

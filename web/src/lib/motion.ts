@@ -71,6 +71,14 @@ export const springDriver = (
 	};
 };
 
+/** Apple's momentum projection: where a flick at `velocity` px/s would come to rest. */
+export const project = (velocity: number, deceleration = 0.998) =>
+	((velocity / 1000) * deceleration) / (1 - deceleration);
+
+/** Resistance past a bound: the further it goes, the less it follows. */
+export const rubberband = (overshoot: number, size: number, c = 0.55) =>
+	(overshoot * size * c) / (size + c * Math.abs(overshoot));
+
 /** CSS cubic-bezier(x1, y1, x2, y2) as a Svelte easing, so JS motion matches `--ease-out`. */
 const bezier = (x1: number, y1: number, x2: number, y2: number) => {
 	const at = (a: number, b: number, s: number) =>

@@ -9,8 +9,18 @@ export type EventRow = {
 	starts_at: string;
 	ends_at: string;
 	location: string;
+	/** The name of somewhere other than the lab, when location is 'place'. */
+	place?: string | null;
 	link: string | null;
 };
+
+/** Where it happens, as one line: the lab's address, the place's name, or an online link. */
+export const whereText = (row: Pick<EventRow, 'location' | 'place' | 'link'>) =>
+	row.location === 'online'
+		? (row.link ?? 'Online')
+		: row.location === 'place' && row.place
+			? row.place
+			: LAB;
 
 // 20261210T160000Z
 const stamp = (date: string | Date) =>
@@ -52,7 +62,6 @@ export function calendar(rows: EventRow[], name = 'po/iw', now = new Date()) {
 		`X-WR-CALNAME:${text(name)}`
 	];
 	for (const row of rows) {
-		const online = row.location === 'online';
 		lines.push(
 			'BEGIN:VEVENT',
 			`UID:${row.id}@poiw.org`,
@@ -60,7 +69,7 @@ export function calendar(rows: EventRow[], name = 'po/iw', now = new Date()) {
 			`DTSTART:${stamp(row.starts_at)}`,
 			`DTEND:${stamp(row.ends_at)}`,
 			`SUMMARY:${text(row.title)}`,
-			`LOCATION:${text(online ? (row.link ?? 'Online') : LAB)}`
+			`LOCATION:${text(whereText(row))}`
 		);
 		if (row.description) lines.push(`DESCRIPTION:${text(row.description)}`);
 		// The database only allows https:// links without whitespace.

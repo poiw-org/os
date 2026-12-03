@@ -98,11 +98,13 @@
 					location:
 						e.location === 'online'
 							? { '@type': 'VirtualLocation', url: e.link ?? location.href }
-							: {
-									'@type': 'Place',
-									name: 'po/iw lab',
-									address: 'Hellenic Mediterranean University, K14, Heraklion, Crete, Greece'
-								},
+							: e.location === 'place'
+								? { '@type': 'Place', name: e.place, address: e.place }
+								: {
+										'@type': 'Place',
+										name: 'po/iw lab',
+										address: 'Hellenic Mediterranean University, K14, Heraklion, Crete, Greece'
+									},
 					image: e.imagePath ? [eventImageUrl(e.imagePath)] : undefined,
 					url: e.link ?? `${location.origin}/#events`,
 					organizer: { '@type': 'Organization', name: 'po/iw', url: location.origin }
@@ -112,7 +114,7 @@
 			.replace(/</g, '\\u003c')
 	);
 	let calendarMonth = $state(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-	let calendarDay = $state<Date | null>(null);
+	let calendar = $state<EventCalendar>();
 	onMount(() => {
 		const now = new Date();
 		listEvents(now, undefined, 10)
@@ -120,11 +122,6 @@
 			// The calendar says so when events cannot load; the hero just goes without.
 			.catch(() => {});
 	});
-	const showNext = (event: LabEvent) => {
-		const start = event.startsAt < new Date() ? new Date() : event.startsAt;
-		calendarMonth = new Date(start.getFullYear(), start.getMonth(), 1);
-		calendarDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-	};
 
 	let query = $state('');
 	let only = $state<string | null>(null);
@@ -197,10 +194,10 @@
 				<div>
 					{#if next}
 						{@const event = next}
-						<a
-							href="#events"
+						<button
+							type="button"
 							class="readout-chip mb-6 max-w-full hover:text-[var(--c-text)]"
-							onclick={() => showNext(event)}
+							onclick={(e) => calendar?.show(event, e.currentTarget)}
 						>
 							<span class="lamp lamp-signal" class:lamp-wait={event.startsAt <= new Date()}></span>
 							<span class="truncate normal-case">{event.title}</span>
@@ -209,7 +206,7 @@
 									? t('happening now')
 									: timeAgo(event.startsAt)}</span
 							>
-						</a>
+						</button>
 					{/if}
 					<h1 class="display">{t('A place to')}<br />{t('hatch ideas.')}</h1>
 					<p class="mt-6 max-w-xl text-lg text-[var(--c-mute)]">
@@ -255,7 +252,7 @@
 		<section id="events" class="strip scroll-mt-14">
 			<div class="spine"><h2>{t('Events')}</h2></div>
 			<div class="strip-body">
-				<EventCalendar bind:month={calendarMonth} bind:day={calendarDay} />
+				<EventCalendar bind:this={calendar} bind:month={calendarMonth} {upcoming} />
 			</div>
 		</section>
 

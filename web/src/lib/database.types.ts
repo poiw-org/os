@@ -199,6 +199,7 @@ export type Database = {
 					starts_at: string;
 					ends_at: string;
 					location: string;
+					place: string | null;
 					link: string | null;
 					image_path: string | null;
 					private: boolean;
@@ -214,6 +215,7 @@ export type Database = {
 					starts_at: string;
 					ends_at: string;
 					location?: string;
+					place?: string | null;
 					link?: string | null;
 					image_path?: string | null;
 					private?: boolean;
@@ -225,6 +227,7 @@ export type Database = {
 					starts_at?: string;
 					ends_at?: string;
 					location?: string;
+					place?: string | null;
 					link?: string | null;
 					image_path?: string | null;
 					private?: boolean;

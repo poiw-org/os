@@ -166,7 +166,9 @@ export type LabEvent = {
 	description: string;
 	startsAt: Date;
 	endsAt: Date;
-	location: 'lab' | 'online';
+	location: 'lab' | 'online' | 'place';
+	/** Where it is, when location is 'place'. */
+	place: string | null;
 	/** Where to join an online event, or a page about it. */
 	link: string | null;
 	/** In the event-images bucket. */

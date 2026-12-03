@@ -39,3 +39,9 @@ export const formatSpan = (start: Date, end: Date) =>
 		hour: '2-digit',
 		minute: '2-digit'
 	}).formatRange(start, end);
+
+/** "At the lab", "Online", or the name of the place. */
+export const eventWhere = (event: { location: string; place: string | null }) =>
+	event.location === 'place'
+		? (event.place ?? '')
+		: t(event.location === 'online' ? 'Online' : 'At the lab');

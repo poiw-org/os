@@ -39,3 +39,8 @@ test('long lines fold at 75 octets without splitting a Greek letter', () => {
 	assert.ok(lines.includes('LOCATION:https://meet.example/x'));
 	assert.ok(lines.includes('URL:https://meet.example/x'));
 });
+
+test("an event somewhere else is located by its place name", () => {
+	const lines = unfold(calendar([{ ...row, location: 'place', place: 'Port, pier 2' }])).split('\r\n');
+	assert.ok(lines.includes('LOCATION:Port\\, pier 2'));
+});

@@ -62,7 +62,7 @@ async function sync(db: Db, id: string, deleted: Record<string, unknown> = {}) {
   const { data: row, error } = await db
     .from("events")
     .select(
-      "title, description, starts_at, ends_at, location, link, image_path, private, series_id, discord_event_id, discord_message_id",
+      "title, description, starts_at, ends_at, location, place, link, image_path, private, series_id, discord_event_id, discord_message_id",
     )
     .eq("id", id)
     .maybeSingle();

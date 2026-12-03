@@ -351,5 +351,22 @@ export const pages: Record<string, string> = {
 	'Only admins and members with an active key see it. It is not posted to Discord or the public calendar feed.':
 		'Τη βλέπουν μόνο οι διαχειριστές και τα μέλη με ενεργό κλειδί. Δεν δημοσιεύεται στο Discord ούτε στο δημόσιο ημερολόγιο.',
 	'Only its author or an admin can change this event.':
-		'Μόνο όποιος την πρόσθεσε ή ένας διαχειριστής μπορεί να αλλάξει αυτή την εκδήλωση.'
+		'Μόνο όποιος την πρόσθεσε ή ένας διαχειριστής μπορεί να αλλάξει αυτή την εκδήλωση.',
+	'That is not an image.': 'Αυτό δεν είναι εικόνα.',
+	Link: 'Σύνδεσμος',
+	What: 'Τι',
+	When: 'Πότε',
+	'Somewhere else': 'Κάπου αλλού',
+	'Place name': 'Όνομα τοποθεσίας',
+	'e.g. Heraklion Port, pier 2': 'π.χ. Λιμάνι Ηρακλείου, προβλήτα 2',
+	'A map or page for it (optional, https://…)':
+		'Χάρτης ή σελίδα για την τοποθεσία (προαιρετικό, https://…)',
+	Cover: 'Εξώφυλλο',
+	'Drop an image here, or choose one. Up to 5 MB, shown wide.':
+		'Σύρε μια εικόνα εδώ ή διάλεξε μία. Έως 5 MB, εμφανίζεται φαρδιά.',
+	'Who sees it': 'Ποιος τη βλέπει',
+	Everyone: 'Όλοι',
+	'Key holders only': 'Μόνο όσοι έχουν κλειδί',
+	'On the homepage, the calendar feed and the Discord server.':
+		'Στην αρχική σελίδα, στο ημερολόγιο και στον server του Discord.'
 };

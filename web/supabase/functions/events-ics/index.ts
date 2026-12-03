@@ -14,7 +14,7 @@ Deno.serve(async (req) => {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed", { status: 405 });
   const { data, error } = await serviceClient()
     .from("events")
-    .select("id, title, description, starts_at, ends_at, location, link")
+    .select("id, title, description, starts_at, ends_at, location, place, link")
     .eq("private", false)
     .gt("ends_at", new Date(Date.now() - KEEP_PAST_MS).toISOString())
     .order("starts_at");

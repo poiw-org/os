@@ -47,6 +47,7 @@ export const landing: Record<string, string> = {
 	'More about it': 'Περισσότερα',
 	'Could not load the events.': 'Δεν ήταν δυνατή η φόρτωση των εκδηλώσεων.',
 	'Nothing on this day.': 'Τίποτα αυτή τη μέρα.',
+	'Up next': 'Έρχονται',
 	'Nothing planned this month yet.': 'Δεν έχει προγραμματιστεί τίποτα αυτόν τον μήνα ακόμα.',
 	Private: 'Ιδιωτική',
 	'Add to calendar': 'Προσθήκη στο ημερολόγιο',

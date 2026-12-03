@@ -1,13 +1,13 @@
 // What Discord is told about one row of public.events: a guild scheduled event of type EXTERNAL,
 // which takes a free-text location instead of a voice channel.
-import { type EventRow, LAB } from "../_shared/events.ts";
+import { type EventRow, LAB, whereText } from "../_shared/events.ts";
 
 export { LAB };
 
 /** The body for creating or changing the scheduled event; `image` is a data: URI. */
 export function scheduledEvent(row: Omit<EventRow, "id">, image?: string) {
   const online = row.location === "online";
-  // An online event's link is its location; a lab event's link goes under its description.
+  // An online event's link is its location; anywhere else, the link goes under the description.
   const description = [row.description.trim(), !online && row.link]
     .filter(Boolean)
     .join("\n\n")
@@ -18,7 +18,7 @@ export function scheduledEvent(row: Omit<EventRow, "id">, image?: string) {
     description: description || null,
     privacy_level: 2, // GUILD_ONLY, the only level Discord has
     entity_type: 3, // EXTERNAL
-    entity_metadata: { location: online ? (row.link ?? "Online") : LAB },
+    entity_metadata: { location: whereText(row) },
     scheduled_start_time: new Date(row.starts_at).toISOString(),
     scheduled_end_time: new Date(row.ends_at).toISOString(),
     ...(image && { image }),

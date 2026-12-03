@@ -449,6 +449,19 @@ test.describe('signed in', () => {
 			]);
 	});
 
+	test('an event somewhere else is saved with its place name', async ({ page, api }) => {
+		await page.goto('/os/events');
+		await page.getByRole('button', { name: '+ Add an event' }).click();
+		await page.getByLabel('Title').fill('Beach cleanup bots');
+		await page.getByRole('radio', { name: 'Somewhere else' }).check();
+		await page.getByLabel('Place name').fill('Heraklion Port');
+		await page.getByRole('button', { name: 'Add event', exact: true }).click();
+		await expect
+			.poll(() => api.bodies.find((b) => b.call === 'POST /rest/v1/events')?.body)
+			.toMatchObject([{ location: 'place', place: 'Heraklion Port', link: null }]);
+		await expect(page.getByRole('dialog')).toBeHidden();
+	});
+
 	test('a private weekly event is added as one row per date', async ({ page, api }) => {
 		await page.goto('/os/events');
 		await page.getByRole('button', { name: '+ Add an event' }).click();
@@ -458,7 +471,7 @@ test.describe('signed in', () => {
 		await until.fill('2026-03-22');
 		await until.blur();
 		await expect(page.getByText('4 dates')).toBeVisible();
-		await page.getByRole('checkbox', { name: /Private/ }).check();
+		await page.getByRole('radio', { name: 'Key holders only' }).check();
 		await page.getByRole('button', { name: 'Add event', exact: true }).click();
 		await expect
 			.poll(() => api.bodies.find((b) => b.call === 'POST /rest/v1/events')?.body)
@@ -489,30 +502,37 @@ test.describe('signed out', () => {
 
 	test('the homepage points to the next event and shows it in the calendar', async ({ page }) => {
 		await page.goto('/');
-		const chip = page.getByRole('link', { name: /Soldering night · in 2 days/ });
+		const chip = page.getByRole('button', { name: /Soldering night · in 2 days/ });
 		await expect(chip).toBeVisible();
 		await chip.click();
-		const calendar = page.locator('#events');
-		await expect(calendar.getByRole('button', { name: /3 March.*1 event/ })).toHaveAttribute(
-			'aria-pressed',
-			'true'
-		);
-		await expect(calendar.getByText('Bring a board.')).toBeVisible();
-		await expect(calendar.getByRole('link', { name: 'On Discord' })).toHaveAttribute(
+		const sheet = page.getByRole('dialog');
+		await expect(sheet.getByText('Bring a board.')).toBeVisible();
+		await expect(sheet.getByRole('link', { name: 'On Discord' })).toHaveAttribute(
 			'href',
 			'https://discord.com/events/736565100399296583/1300000000000000001'
 		);
+		const [download] = await Promise.all([
+			page.waitForEvent('download'),
+			sheet.getByRole('button', { name: 'Add to calendar' }).click()
+		]);
+		const ics = await (await download.createReadStream()).toArray();
+		expect(Buffer.concat(ics).toString()).toContain('SUMMARY:Soldering night');
+		await sheet.getByRole('button', { name: 'Close' }).click();
+		await expect(sheet).toBeHidden();
+
+		// The day in the month grid opens the same sheet, headed with the date.
+		const calendar = page.locator('#events');
+		// Its corner: the middle of a day is its event's chip, which opens just that event.
+		await calendar
+			.getByRole('button', { name: /3 March.*1 event/ })
+			.click({ position: { x: 6, y: 6 } });
+		await expect(page.getByRole('dialog', { name: /3 March/ })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog')).toBeHidden();
 		await expect(calendar.getByRole('link', { name: 'Subscribe' })).toHaveAttribute(
 			'href',
 			/^webcal:\/\/.*\/functions\/v1\/events-ics$/
 		);
-
-		const [download] = await Promise.all([
-			page.waitForEvent('download'),
-			calendar.getByRole('button', { name: 'Add to calendar' }).click()
-		]);
-		const ics = await (await download.createReadStream()).toArray();
-		expect(Buffer.concat(ics).toString()).toContain('SUMMARY:Soldering night');
 
 		const jsonLd = JSON.parse(
 			(await page.locator('script[type="application/ld+json"]').textContent()) ?? ''

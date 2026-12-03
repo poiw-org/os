@@ -3,7 +3,7 @@
 	import { withName } from '#lib/format.ts';
 	import type { Snippet } from 'svelte';
 	import { afterNavigate } from '$app/navigation';
-	import { reduced, springDriver } from '#lib/motion.ts';
+	import { project, reduced, rubberband, springDriver } from '#lib/motion.ts';
 	import type { CurrentUser } from '#lib/types.ts';
 	import Avatar from '#lib/ui/Avatar.svelte';
 	import IssueKeyMenu from '#lib/ui/IssueKeyMenu.svelte';
@@ -89,13 +89,6 @@
 	};
 
 	// ---- swipe up to dismiss
-
-	/** Apple's momentum projection: where a flick at `velocity` px/s would come to rest. */
-	const project = (velocity: number, deceleration = 0.998) =>
-		((velocity / 1000) * deceleration) / (1 - deceleration);
-	/** Resistance past the open position: the further it goes, the less it follows. */
-	const rubberband = (overshoot: number, size: number, c = 0.55) =>
-		(overshoot * size * c) / (size + c * Math.abs(overshoot));
 
 	let pointer: number | undefined;
 	let startX = 0;

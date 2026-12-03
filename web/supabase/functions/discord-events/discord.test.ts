@@ -48,3 +48,9 @@ test("Discord gets public events before they start, and only a series' coming we
   assert.equal(due({ ...one, series_id: "s", starts_at: at(6.9) }, now), true);
   assert.equal(due({ ...one, series_id: "s", starts_at: at(7.1) }, now), false);
 });
+
+test("another place is named as the location, with its link under the description", () => {
+  const event = scheduledEvent({ ...row, location: "place", place: "Heraklion Port, Pier 2", link: "https://maps.example/p" });
+  assert.deepEqual(event.entity_metadata, { location: "Heraklion Port, Pier 2" });
+  assert.equal(event.description, "https://maps.example/p");
+});
