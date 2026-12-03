@@ -10,6 +10,7 @@ import { config } from '#lib/config.ts';
 import { withName } from '#lib/format.ts';
 import { t as translate } from '#lib/i18n.svelte.ts';
 import { supabase } from '#lib/supabase.ts';
+import { calendar } from '../../supabase/functions/_shared/events.ts';
 import {
 	type Activity,
 	type ActivityKind,
@@ -18,6 +19,7 @@ import {
 	type FailReason,
 	type Key,
 	type KeySummary,
+	type LabEvent,
 	type UserOption,
 	type UserSummary,
 	type TagClaims,
@@ -1121,4 +1123,200 @@ export async function saveAnswers(userId: string, a: OnboardingAnswers) {
 	// Row-level security hides rows from an update instead of failing it, so an empty result means
 	// the database did not let this user change them.
 	if (!data?.length) throw new Error(translate('Not allowed to edit this profile.'));
+}
+
+// ---------------------------------------------------------------- events
+
+const EVENT_COLUMNS =
+	'id, title, description, starts_at, ends_at, location, link, image_path, private, series_id, created_by, discord_event_id';
+const EVENT_IMAGES = 'event-images';
+const IMAGE_TYPES: Record<string, string> = {
+	'image/jpeg': 'jpg',
+	'image/png': 'png',
+	'image/webp': 'webp',
+	'image/gif': 'gif'
+};
+/** The event-images bucket's limit. */
+export const MAX_EVENT_IMAGE_BYTES = 5 * 1024 * 1024;
+/** The most dates one repeating event gets: a year of weekly ones. */
+export const MAX_OCCURRENCES = 52;
+/** The public events as iCalendar, for subscribing (the events-ics function). */
+export const EVENTS_FEED_URL = `${config.supabaseUrl}/functions/v1/events-ics`;
+// The po/iw Discord server, which the discord-events function posts to.
+const DISCORD_GUILD_ID = '736565100399296583';
+
+export const discordEventUrl = (id: string) =>
+	`https://discord.com/events/${DISCORD_GUILD_ID}/${id}`;
+
+export const toLabEvent = (row: Raw): LabEvent => ({
+	id: row.id as string,
+	title: row.title as string,
+	description: row.description as string,
+	startsAt: new Date(row.starts_at as string),
+	endsAt: new Date(row.ends_at as string),
+	location: row.location === 'online' ? 'online' : 'lab',
+	link: (row.link as string | null) ?? null,
+	imagePath: (row.image_path as string | null) ?? null,
+	private: Boolean(row.private),
+	seriesId: (row.series_id as string | null) ?? null,
+	createdBy: (row.created_by as string | null) ?? null,
+	discordEventId: (row.discord_event_id as string | null) ?? null
+});
+
+/**
+ * Events still going on after `from` (and starting before `to`), earliest first. Private ones are
+ * only returned to admins and lab-access: row level security leaves them out for everyone else.
+ */
+export async function listEvents(from: Date, to?: Date, limit?: number): Promise<LabEvent[]> {
+	let query = supabase.from('events').select(EVENT_COLUMNS).gt('ends_at', from.toISOString());
+	if (to) query = query.lt('starts_at', to.toISOString());
+	query = query.order('starts_at');
+	if (limit) query = query.limit(limit);
+	const { data, error } = await query;
+	if (error) throw error;
+	return data.map(toLabEvent);
+}
+
+export const eventImageUrl = (path: string) =>
+	supabase.storage.from(EVENT_IMAGES).getPublicUrl(path).data.publicUrl;
+
+// The occurrences of a series share one picture: it goes once none of them uses it.
+const removeImageIfUnused = async (path: string | null) => {
+	if (!path) return;
+	const { data } = await supabase.from('events').select('id').eq('image_path', path).limit(1);
+	if (data?.length !== 0) return;
+	// A file left behind costs some storage, not the save.
+	const { error } = await supabase.storage.from(EVENT_IMAGES).remove([path]);
+	if (error) console.warn(error);
+};
+
+/**
+ * The starts of an event repeated every `everyWeeks` weeks through the day of `until`, at the same
+ * local time across daylight-saving changes; at most MAX_OCCURRENCES.
+ */
+export function occurrences(start: Date, everyWeeks: number, until: Date) {
+	const end = new Date(until.getFullYear(), until.getMonth(), until.getDate() + 1);
+	const starts: Date[] = [];
+	for (let date = start; date < end && starts.length < MAX_OCCURRENCES;) {
+		starts.push(date);
+		date = new Date(start);
+		date.setDate(start.getDate() + 7 * everyWeeks * starts.length);
+	}
+	return starts;
+}
+
+export type EventFields = Pick<
+	LabEvent,
+	'title' | 'description' | 'startsAt' | 'endsAt' | 'location' | 'link' | 'private'
+>;
+
+const notAllowed = () => new Error(translate('Only its author or an admin can change this event.'));
+
+/**
+ * Adds an event, or changes `previous`. `image` is a new picture, null to take the old one away, or
+ * undefined to keep it. A new event with `repeat` gets a date every `everyWeeks` weeks until
+ * `until`; an edit with `later` also gives the later dates of its series everything but the times.
+ */
+export async function saveEvent(
+	userId: string,
+	fields: EventFields,
+	image: File | null | undefined,
+	options: {
+		previous?: LabEvent;
+		repeat?: { everyWeeks: number; until: Date };
+		later?: boolean;
+	} = {}
+) {
+	const { previous, repeat, later } = options;
+	let imagePath = previous?.imagePath ?? null;
+	if (image) {
+		const ext = IMAGE_TYPES[image.type];
+		if (!ext) throw new Error(translate('Pick a JPEG, PNG, WebP or GIF image.'));
+		if (image.size > MAX_EVENT_IMAGE_BYTES)
+			throw new Error(translate('The image is larger than 5 MB.'));
+		const path = `${userId}/${crypto.randomUUID()}.${ext}`;
+		const { error } = await supabase.storage
+			.from(EVENT_IMAGES)
+			.upload(path, image, { contentType: image.type });
+		if (error) throw error;
+		imagePath = path;
+	} else if (image === null) imagePath = null;
+
+	const shared = {
+		title: fields.title.trim(),
+		description: fields.description.trim(),
+		location: fields.location,
+		link: fields.link?.trim() || null,
+		image_path: imagePath,
+		private: fields.private
+	};
+	const times = (start: Date) => ({
+		starts_at: start.toISOString(),
+		ends_at: new Date(
+			start.getTime() + fields.endsAt.getTime() - fields.startsAt.getTime()
+		).toISOString()
+	});
+
+	let failure: Error | null;
+	if (previous) {
+		const { data, error } = await supabase
+			.from('events')
+			.update({ ...shared, ...times(fields.startsAt) })
+			.eq('id', previous.id)
+			.select('id');
+		failure = error ?? (data.length ? null : notAllowed());
+		if (!failure && later && previous.seriesId) {
+			const { error: laterError } = await supabase
+				.from('events')
+				.update(shared)
+				.eq('series_id', previous.seriesId)
+				.gt('starts_at', previous.startsAt.toISOString());
+			failure = laterError;
+		}
+	} else {
+		const starts = repeat
+			? occurrences(fields.startsAt, repeat.everyWeeks, repeat.until)
+			: [fields.startsAt];
+		const seriesId = starts.length > 1 ? crypto.randomUUID() : null;
+		const rows = starts.map((start) => ({ ...shared, ...times(start), series_id: seriesId }));
+		const { data, error } = await supabase.from('events').insert(rows).select('id');
+		failure = error ?? (data.length === rows.length ? null : notAllowed());
+	}
+	if (failure) {
+		if (image) await removeImageIfUnused(imagePath);
+		throw failure;
+	}
+	if (previous?.imagePath !== imagePath) await removeImageIfUnused(previous?.imagePath ?? null);
+}
+
+/** `event` as an iCalendar file, for "Add to calendar". */
+export const eventIcs = (event: LabEvent) =>
+	new Blob(
+		[
+			calendar([
+				{
+					id: event.id,
+					title: event.title,
+					description: event.description,
+					starts_at: event.startsAt.toISOString(),
+					ends_at: event.endsAt.toISOString(),
+					location: event.location,
+					link: event.link
+				}
+			])
+		],
+		{ type: 'text/calendar' }
+	);
+
+/** Deletes `event`, or with `later` also the later dates of its series. */
+export async function deleteEvent(event: LabEvent, later = false) {
+	let query = supabase.from('events').delete();
+	query =
+		later && event.seriesId
+			? query.eq('series_id', event.seriesId).gte('starts_at', event.startsAt.toISOString())
+			: query.eq('id', event.id);
+	const { data, error } = await query.select('image_path');
+	if (error) throw error;
+	if (!data.length) throw notAllowed();
+	for (const path of new Set(data.map((row) => row.image_path))) await removeImageIfUnused(path);
 }

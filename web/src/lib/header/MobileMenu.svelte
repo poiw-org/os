@@ -251,6 +251,9 @@
 					<a href={resolve('/os/keys')} onclick={close} class="btn py-3 text-center text-sm"
 						>{t('My keys')}</a
 					>
+					<a href={resolve('/os/events')} onclick={close} class="btn py-3 text-center text-sm"
+						>{t('Events')}</a
+					>
 				</div>
 			{/if}
 

@@ -41,6 +41,7 @@
 	{/if}
 	{#if user}
 		<a href={resolve('/os/keys')} class="label only-md">{t('My keys')}</a>
+		<a href={resolve('/os/events')} class="label only-md">{t('Events')}</a>
 	{/if}
 	<div class="grow"></div>
 	<LocaleSwitch />

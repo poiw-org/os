@@ -158,3 +158,25 @@ export type UnidentifiedTag = {
 	userId: string | null;
 	attachedAt: Date | null;
 };
+
+/** Something happening in the lab or online: on the homepage calendar, and mirrored to Discord. */
+export type LabEvent = {
+	id: string;
+	title: string;
+	description: string;
+	startsAt: Date;
+	endsAt: Date;
+	location: 'lab' | 'online';
+	/** Where to join an online event, or a page about it. */
+	link: string | null;
+	/** In the event-images bucket. */
+	imagePath: string | null;
+	/** Only admins and lab-access see it, and it stays off Discord and the public feed. */
+	private: boolean;
+	/** Shared by the occurrences of a repeating event. */
+	seriesId: string | null;
+	/** Set once Discord has it as a scheduled event. */
+	discordEventId: string | null;
+	/** Null once the author's account is gone. */
+	createdBy: string | null;
+};

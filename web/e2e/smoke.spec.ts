@@ -426,6 +426,58 @@ test.describe('signed in', () => {
 		expect(api.calls).toContain('POST /auth/v1/logout');
 	});
 
+	test('a key holder adds an event', async ({ page, api }) => {
+		await page.goto('/os/events');
+		await expect(page.getByText('Soldering night')).toBeVisible();
+		await page.getByRole('button', { name: '+ Add an event' }).click();
+		await page.getByLabel('Title').fill('Open day');
+		await page.getByRole('button', { name: 'Add event', exact: true }).click();
+		await expect
+			.poll(() => api.bodies.find((b) => b.call === 'POST /rest/v1/events')?.body)
+			.toMatchObject([
+				{
+					title: 'Open day',
+					private: false,
+					series_id: null,
+					location: 'lab',
+					link: null,
+					image_path: null,
+					// The fixed clock is 12:00 UTC: the next full hour, for two hours.
+					starts_at: '2026-03-01T13:00:00.000Z',
+					ends_at: '2026-03-01T15:00:00.000Z'
+				}
+			]);
+	});
+
+	test('a private weekly event is added as one row per date', async ({ page, api }) => {
+		await page.goto('/os/events');
+		await page.getByRole('button', { name: '+ Add an event' }).click();
+		await page.getByLabel('Title').fill('Open lab');
+		await page.getByLabel('Repeats').selectOption({ label: 'Every week' });
+		const until = page.locator('.date-time-field input').nth(2);
+		await until.fill('2026-03-22');
+		await until.blur();
+		await expect(page.getByText('4 dates')).toBeVisible();
+		await page.getByRole('checkbox', { name: /Private/ }).check();
+		await page.getByRole('button', { name: 'Add event', exact: true }).click();
+		await expect
+			.poll(() => api.bodies.find((b) => b.call === 'POST /rest/v1/events')?.body)
+			.toHaveLength(4);
+		const rows = api.bodies.find((b) => b.call === 'POST /rest/v1/events')!.body as Record<
+			string,
+			unknown
+		>[];
+		expect(new Set(rows.map((r) => r.series_id)).size).toBe(1);
+		expect(rows[0].series_id).toMatch(/^[0-9a-f-]{36}$/);
+		expect(rows.every((r) => r.private === true && r.title === 'Open lab')).toBe(true);
+		expect(rows.map((r) => (r.starts_at as string).slice(0, 10))).toEqual([
+			'2026-03-01',
+			'2026-03-08',
+			'2026-03-15',
+			'2026-03-22'
+		]);
+	});
+
 	test('already signed in: the sign-in page redirects home', async ({ page }) => {
 		await page.goto('/login');
 		await expect(page).toHaveURL(/\/os$/);
@@ -434,6 +486,39 @@ test.describe('signed in', () => {
 
 test.describe('signed out', () => {
 	test.use({ signedIn: false });
+
+	test('the homepage points to the next event and shows it in the calendar', async ({ page }) => {
+		await page.goto('/');
+		const chip = page.getByRole('link', { name: /Soldering night · in 2 days/ });
+		await expect(chip).toBeVisible();
+		await chip.click();
+		const calendar = page.locator('#events');
+		await expect(calendar.getByRole('button', { name: /3 March.*1 event/ })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+		await expect(calendar.getByText('Bring a board.')).toBeVisible();
+		await expect(calendar.getByRole('link', { name: 'On Discord' })).toHaveAttribute(
+			'href',
+			'https://discord.com/events/736565100399296583/1300000000000000001'
+		);
+		await expect(calendar.getByRole('link', { name: 'Subscribe' })).toHaveAttribute(
+			'href',
+			/^webcal:\/\/.*\/functions\/v1\/events-ics$/
+		);
+
+		const [download] = await Promise.all([
+			page.waitForEvent('download'),
+			calendar.getByRole('button', { name: 'Add to calendar' }).click()
+		]);
+		const ics = await (await download.createReadStream()).toArray();
+		expect(Buffer.concat(ics).toString()).toContain('SUMMARY:Soldering night');
+
+		const jsonLd = JSON.parse(
+			(await page.locator('script[type="application/ld+json"]').textContent()) ?? ''
+		);
+		expect(jsonLd[0]).toMatchObject({ '@type': 'Event', name: 'Soldering night' });
+	});
 
 	test('protected pages redirect to sign-in', async ({ page }) => {
 		await page.goto('/os/keys/create');

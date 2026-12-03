@@ -1,5 +1,10 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { eventImageUrl, listEvents } from '#lib/api.ts';
+	import { timeAgo } from '#lib/format.ts';
+	import type { LabEvent } from '#lib/types.ts';
+	import EventCalendar from '#lib/ui/EventCalendar.svelte';
 	import PrinterViewer from '#lib/PrinterViewer.svelte';
 	import Brand from '#lib/ui/Brand.svelte';
 	import LocaleSwitch from '#lib/ui/LocaleSwitch.svelte';
@@ -14,6 +19,7 @@
 	const email = 'poiw-group@hmu.gr';
 	// Labels are translated where they are shown; the English text doubles as each group's id.
 	const nav = [
+		['Events', '#events'],
 		['About', '#about'],
 		['Join', '#join'],
 		['Projects', '#projects'],
@@ -67,6 +73,59 @@
 		}
 	];
 
+	// What is coming up. The first, if within a week (or going on now), is in the hero, and the
+	// calendar jumps to it; the public ones are described for search engines.
+	let upcoming = $state<LabEvent[]>([]);
+	const next = $derived(
+		upcoming[0]?.startsAt.getTime() < Date.now() + 7 * 86_400_000 ? upcoming[0] : undefined
+	);
+	const structuredData = $derived(
+		JSON.stringify(
+			upcoming
+				.filter((e) => !e.private)
+				.map((e) => ({
+					'@context': 'https://schema.org',
+					'@type': 'Event',
+					name: e.title,
+					description: e.description || undefined,
+					startDate: e.startsAt.toISOString(),
+					endDate: e.endsAt.toISOString(),
+					eventStatus: 'https://schema.org/EventScheduled',
+					eventAttendanceMode:
+						e.location === 'online'
+							? 'https://schema.org/OnlineEventAttendanceMode'
+							: 'https://schema.org/OfflineEventAttendanceMode',
+					location:
+						e.location === 'online'
+							? { '@type': 'VirtualLocation', url: e.link ?? location.href }
+							: {
+									'@type': 'Place',
+									name: 'po/iw lab',
+									address: 'Hellenic Mediterranean University, K14, Heraklion, Crete, Greece'
+								},
+					image: e.imagePath ? [eventImageUrl(e.imagePath)] : undefined,
+					url: e.link ?? `${location.origin}/#events`,
+					organizer: { '@type': 'Organization', name: 'po/iw', url: location.origin }
+				}))
+		)
+			// A "<" in a title must not close the script tag early.
+			.replace(/</g, '\\u003c')
+	);
+	let calendarMonth = $state(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+	let calendarDay = $state<Date | null>(null);
+	onMount(() => {
+		const now = new Date();
+		listEvents(now, undefined, 10)
+			.then((list) => (upcoming = list))
+			// The calendar says so when events cannot load; the hero just goes without.
+			.catch(() => {});
+	});
+	const showNext = (event: LabEvent) => {
+		const start = event.startsAt < new Date() ? new Date() : event.startsAt;
+		calendarMonth = new Date(start.getFullYear(), start.getMonth(), 1);
+		calendarDay = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+	};
+
 	let query = $state('');
 	let only = $state<string | null>(null);
 
@@ -94,6 +153,10 @@
 			'An incubator for ideas. The po/iw lab is an open space for anyone who wants to build an idea.'
 		)}
 	/>
+	{#if structuredData !== '[]'}
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON with "<" escaped -->
+		{@html `<script type="application/ld+json">${structuredData}<` + `/script>`}
+	{/if}
 </svelte:head>
 
 <svelte:window onscroll={() => (scrolled = scrollY > 160)} />
@@ -132,6 +195,22 @@
 					<p class="label mt-6 text-[var(--c-mute)]">students makerspace @ hmu</p>
 				</div>
 				<div>
+					{#if next}
+						{@const event = next}
+						<a
+							href="#events"
+							class="readout-chip mb-6 max-w-full hover:text-[var(--c-text)]"
+							onclick={() => showNext(event)}
+						>
+							<span class="lamp lamp-signal" class:lamp-wait={event.startsAt <= new Date()}></span>
+							<span class="truncate normal-case">{event.title}</span>
+							<span class="shrink-0"
+								>· {event.startsAt <= new Date()
+									? t('happening now')
+									: timeAgo(event.startsAt)}</span
+							>
+						</a>
+					{/if}
 					<h1 class="display">{t('A place to')}<br />{t('hatch ideas.')}</h1>
 					<p class="mt-6 max-w-xl text-lg text-[var(--c-mute)]">
 						{t(
@@ -171,6 +250,13 @@
 					)}
 				</p>
 			</article>
+		</section>
+
+		<section id="events" class="strip scroll-mt-14">
+			<div class="spine"><h2>{t('Events')}</h2></div>
+			<div class="strip-body">
+				<EventCalendar bind:month={calendarMonth} bind:day={calendarDay} />
+			</div>
 		</section>
 
 		<section id="about" class="strip scroll-mt-14">

@@ -302,5 +302,54 @@ export const pages: Record<string, string> = {
 	"The ID token's": 'Το πεδίο',
 	'claim lists': 'του ID token περιλαμβάνει τα',
 	and: 'και',
-	'an active key': 'ενεργό κλειδί'
+	'an active key': 'ενεργό κλειδί',
+
+	// Events
+	'+ Add an event': '+ Νέα εκδήλωση',
+	'Events show on the homepage calendar and on the po/iw Discord server. You can change the ones you added.':
+		'Οι εκδηλώσεις εμφανίζονται στο ημερολόγιο της αρχικής σελίδας και στον Discord server του po/iw. Μπορείς να αλλάξεις όσες πρόσθεσες εσύ.',
+	'Only admins and members with an active key can add events.':
+		'Μόνο οι διαχειριστές και τα μέλη με ενεργό κλειδί μπορούν να προσθέσουν εκδηλώσεις.',
+	'Edit event': 'Επεξεργασία εκδήλωσης',
+	'New event': 'Νέα εκδήλωση',
+	Title: 'Τίτλος',
+	Description: 'Περιγραφή',
+	Starts: 'Αρχή',
+	Ends: 'Τέλος',
+	Where: 'Πού',
+	'Where to join (https://…)': 'Σύνδεσμος συμμετοχής (https://…)',
+	'A page about it (optional, https://…)': 'Σελίδα με πληροφορίες (προαιρετικά, https://…)',
+	'Image (optional, up to 5 MB)': 'Εικόνα (προαιρετικά, έως 5 MB)',
+	'Change image': 'Αλλαγή εικόνας',
+	'Choose image': 'Επιλογή εικόνας',
+	'Remove image': 'Αφαίρεση εικόνας',
+	'Add event': 'Προσθήκη εκδήλωσης',
+	Upcoming: 'Επερχόμενες',
+	Past: 'Παλαιότερες',
+	'No upcoming events.': 'Δεν υπάρχουν επερχόμενες εκδηλώσεις.',
+	'Event added.': 'Η εκδήλωση προστέθηκε.',
+	'It also comes off the calendar and the Discord server.':
+		'Αφαιρείται και από το ημερολόγιο και από τον Discord server.',
+	'Pick when it starts and ends.': 'Διάλεξε πότε αρχίζει και πότε τελειώνει.',
+	'It has to end after it starts.': 'Πρέπει να τελειώνει μετά την αρχή της.',
+	'The image is larger than 5 MB.': 'Η εικόνα είναι μεγαλύτερη από 5 MB.',
+	'Pick a JPEG, PNG, WebP or GIF image.': 'Διάλεξε εικόνα JPEG, PNG, WebP ή GIF.',
+	'Pick until when it repeats.': 'Διάλεξε μέχρι πότε επαναλαμβάνεται.',
+	'Delete {name} on this and every later date?':
+		'Να διαγραφεί το {name} σε αυτή και σε κάθε επόμενη ημερομηνία;',
+	Repeats: 'Επαναλαμβάνεται',
+	'Delete this and later': 'Διαγραφή αυτής και των επόμενων',
+	'Does not repeat': 'Δεν επαναλαμβάνεται',
+	'Every week': 'Κάθε εβδομάδα',
+	'Every 2 weeks': 'Κάθε 2 εβδομάδες',
+	'{n} date': '{n} ημερομηνία',
+	'{n} dates': '{n} ημερομηνίες',
+	'{n} dates, the most one event can have': '{n} ημερομηνίες, το μέγιστο για μία εκδήλωση',
+	'Also change the later dates of this series': 'Αλλαγή και στις επόμενες ημερομηνίες της σειράς',
+	'Everything but the time; each date keeps its own.':
+		'Όλα εκτός από την ώρα· κάθε ημερομηνία κρατά τη δική της.',
+	'Only admins and members with an active key see it. It is not posted to Discord or the public calendar feed.':
+		'Τη βλέπουν μόνο οι διαχειριστές και τα μέλη με ενεργό κλειδί. Δεν δημοσιεύεται στο Discord ούτε στο δημόσιο ημερολόγιο.',
+	'Only its author or an admin can change this event.':
+		'Μόνο όποιος την πρόσθεσε ή ένας διαχειριστής μπορεί να αλλάξει αυτή την εκδήλωση.'
 };

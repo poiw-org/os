@@ -191,6 +191,46 @@ export type Database = {
 					}
 				];
 			};
+			events: {
+				Row: {
+					id: string;
+					title: string;
+					description: string;
+					starts_at: string;
+					ends_at: string;
+					location: string;
+					link: string | null;
+					image_path: string | null;
+					private: boolean;
+					series_id: string | null;
+					created_by: string | null;
+					created_at: string;
+					discord_event_id: string | null;
+					discord_message_id: string | null;
+				};
+				Insert: {
+					title: string;
+					description?: string;
+					starts_at: string;
+					ends_at: string;
+					location?: string;
+					link?: string | null;
+					image_path?: string | null;
+					private?: boolean;
+					series_id?: string | null;
+				};
+				Update: {
+					title?: string;
+					description?: string;
+					starts_at?: string;
+					ends_at?: string;
+					location?: string;
+					link?: string | null;
+					image_path?: string | null;
+					private?: boolean;
+				};
+				Relationships: [];
+			};
 			lab_access_apps: {
 				Row: { client_id: string; created_at: string };
 				Insert: { client_id: string; created_at?: string };

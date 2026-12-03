@@ -39,7 +39,7 @@ design.md       the visual system: colours, type, layout rules
 
 ## Supabase
 
-The schema is in `supabase/migrations`. Tables are `profiles`, `admins`, `keys`, `entries`, `doors`, `door_users` and `activity`, all with row level security. The door has its own role and calls two functions, `door_sync()` and `door_log()`, to fetch the disabled keys and upload its journal.
+The schema is in `supabase/migrations`. Tables are `profiles`, `admins`, `keys`, `entries`, `doors`, `door_users`, `activity` and `events`, all with row level security. The door has its own role and calls two functions, `door_sync()` and `door_log()`, to fetch the disabled keys and upload its journal.
 
 Edge functions:
 
@@ -50,6 +50,8 @@ Edge functions:
 | `unlock` | Lets a member with an active key open the door. Sends the command, waits for the door to confirm, logs it. |
 | `oauth-clients` | Admin only. Registers the apps that sign people in through the Supabase OAuth 2.1 server (the console's Apps page). |
 | `oidc` | The Token and Certs URLs apps use. Passes token requests to Supabase and re-signs the ID token with a `roles` claim from `public.user_roles` (`admin`, `lab-access`). Needs the `OIDC_KEY_SEED` secret; deploys with `--no-verify-jwt`. |
+| `discord-events` | Mirrors the public rows of `public.events` to the po/iw Discord server as scheduled events, and announces each new one in `DISCORD_ANNOUNCE_CHANNEL_ID` when that is set. A trigger on the table calls it after every change, and an hourly job adds a series' next date and anything Discord missed. Needs `DISCORD_BOT_TOKEN` (a bot with the Create Events, Manage Events and Send Messages permissions) and `DISCORD_EVENTS_SECRET`, plus the Vault secret `discord_events_secret` with the same value; deploys with `--no-verify-jwt`. |
+| `events-ics` | The public events as an iCalendar feed people subscribe to from their calendar app. Deploys with `--no-verify-jwt`. |
 
 Set the `RSA_KEY_SEED` secret on the Supabase project before deploying the functions. The `security-reminders` function also needs `SECURITY_CRON_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL`, and deploys with `--no-verify-jwt`. Its daily schedule reads the Vault secrets `project_url` and `security_cron_secret`.
 

@@ -32,6 +32,31 @@ export const landing: Record<string, string> = {
 	"Upload a file to the lab's 3D printer and watch it print.":
 		'Ανέβασε ένα αρχείο στον 3D εκτυπωτή του εργαστηρίου και παρακολούθησε την εκτύπωση.',
 
+	// Events
+	Events: 'Εκδηλώσεις',
+	'happening now': 'γίνεται τώρα',
+	'Previous month': 'Προηγούμενος μήνας',
+	'Next month': 'Επόμενος μήνας',
+	'This month': 'Αυτόν τον μήνα',
+	'Whole month': 'Όλος ο μήνας',
+	'{n} event': '{n} εκδήλωση',
+	'{n} events': '{n} εκδηλώσεις',
+	Online: 'Online',
+	'At the lab': 'Στο εργαστήριο',
+	'Join online': 'Συμμετοχή online',
+	'More about it': 'Περισσότερα',
+	'Could not load the events.': 'Δεν ήταν δυνατή η φόρτωση των εκδηλώσεων.',
+	'Nothing on this day.': 'Τίποτα αυτή τη μέρα.',
+	'Nothing planned this month yet.': 'Δεν έχει προγραμματιστεί τίποτα αυτόν τον μήνα ακόμα.',
+	Private: 'Ιδιωτική',
+	'Add to calendar': 'Προσθήκη στο ημερολόγιο',
+	'On Discord': 'Στο Discord',
+	'All events in your calendar': 'Όλες οι εκδηλώσεις στο ημερολόγιό σου',
+	Subscribe: 'Συνδρομή',
+	'Copy link': 'Αντιγραφή συνδέσμου',
+	'Link copied.': 'Ο σύνδεσμος αντιγράφηκε.',
+	'Could not copy. The link is {url}': 'Η αντιγραφή απέτυχε. Ο σύνδεσμος είναι {url}',
+
 	// About
 	Introduction: 'Εισαγωγή',
 	'po/iw (from the Greek ποιώ, “I make”) grew out of a need among students at the Hellenic Mediterranean University for a place to work together and build projects of all kinds, mostly open source software and hardware.':

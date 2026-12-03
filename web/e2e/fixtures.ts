@@ -103,6 +103,7 @@ async function seedSession(page: Page) {
 
 export type ApiState = {
 	keys: KeyRow[];
+	events: Record<string, unknown>[];
 	calls: string[];
 	/** Bodies of requests, in order, as "METHOD path" -> parsed JSON. */
 	bodies: { call: string; body: unknown }[];
@@ -328,6 +329,21 @@ async function mockSupabase(page: Page, state: ApiState) {
 		if (path === '/auth/v1/user') return json(adminUser());
 
 		// ---- rest
+		if (path === '/rest/v1/events') {
+			if (req.method() === 'POST') {
+				const rows = [body].flat().map((row, at) => ({
+					...row,
+					id: `e0000000-0000-4000-8000-0000000001${String(at).padStart(2, '0')}`,
+					created_by: ADMIN_ID
+				}));
+				state.events.push(...rows);
+				return json(
+					rows.map(({ id }) => ({ id })),
+					201
+				);
+			}
+			return json(state.events);
+		}
 		if (path === '/rest/v1/admins') {
 			return json(isAdmin && param('user_id') === ADMIN_ID ? [{ user_id: ADMIN_ID }] : []);
 		}
@@ -429,6 +445,22 @@ export const test = base.extend<{ api: ApiState; signedIn: boolean }>({
 			if (signedIn) await seedSession(page);
 			const state: ApiState = {
 				keys: structuredClone(KEYS),
+				events: [
+					{
+						id: 'e0000000-0000-4000-8000-000000000001',
+						title: 'Soldering night',
+						description: 'Bring a board.',
+						starts_at: '2026-03-03T17:00:00.000Z',
+						ends_at: '2026-03-03T20:00:00.000Z',
+						location: 'lab',
+						link: null,
+						image_path: null,
+						private: false,
+						series_id: null,
+						created_by: ADMIN_ID,
+						discord_event_id: '1300000000000000001'
+					}
+				],
 				calls: [],
 				bodies: [],
 				broadcasts: [],
