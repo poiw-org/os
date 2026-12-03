@@ -53,7 +53,7 @@ export const landing: Record<string, string> = {
 	'Add to calendar': 'Προσθήκη στο ημερολόγιο',
 	'On Discord': 'Στο Discord',
 	'All events in your calendar': 'Όλες οι εκδηλώσεις στο ημερολόγιό σου',
-	Subscribe: 'Συνδρομή',
+	Subscribe: 'Ακολουθήστε το ημερολόγιο',
 	'Copy link': 'Αντιγραφή συνδέσμου',
 	'Link copied.': 'Ο σύνδεσμος αντιγράφηκε.',
 	'Could not copy. The link is {url}': 'Η αντιγραφή απέτυχε. Ο σύνδεσμος είναι {url}',

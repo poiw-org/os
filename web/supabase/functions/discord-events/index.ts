@@ -3,16 +3,14 @@
 // events migration). It reads each row as it is now, so a late or out-of-order call still leaves
 // Discord matching the database.
 //
-// POST { id, discord_event_id?, discord_message_id? } with x-sync-secret -> { action }
-//   The Discord ids are only sent for a deleted row, whose ids are gone from the table.
+// POST { id, discord_event_id? } with x-sync-secret -> { action }
+//   The Discord id is only sent for a deleted row, whose id is gone from the table.
 // POST { sweep: true } with x-sync-secret -> { synced }
 //
-// Private events never go to Discord, and making an event private takes it off. A new scheduled
-// event is announced with a message in DISCORD_ANNOUNCE_CHANNEL_ID, when that is set.
+// Private events never go to Discord, and making an event private takes it off.
 //
 // Secrets: DISCORD_EVENTS_SECRET (the same value as the Vault secret discord_events_secret) and
-// DISCORD_BOT_TOKEN, a bot in the server with the Create Events, Manage Events and (to announce)
-// Send Messages permissions. Deploys with --no-verify-jwt: the secret is checked here.
+// DISCORD_BOT_TOKEN, a bot in the server with the Create Events and Manage Events permissions. Deploys with --no-verify-jwt: the secret is checked here.
 import { Buffer } from "node:buffer";
 import { env, HttpError, handlePost, serviceClient } from "../_shared/http.ts";
 import { due, scheduledEvent, SERIES_AHEAD_MS } from "./discord.ts";
@@ -20,7 +18,6 @@ import { due, scheduledEvent, SERIES_AHEAD_MS } from "./discord.ts";
 type Db = ReturnType<typeof serviceClient>;
 
 const GUILD_ID = Deno.env.get("DISCORD_GUILD_ID") ?? "736565100399296583";
-const ANNOUNCE_CHANNEL_ID = Deno.env.get("DISCORD_ANNOUNCE_CHANNEL_ID");
 const EVENTS = `/guilds/${GUILD_ID}/scheduled-events`;
 const SWEEP_LIMIT = 20;
 
@@ -39,10 +36,8 @@ async function discord(method: string, path: string, body?: unknown) {
   return response.status === 204 ? {} : await response.json();
 }
 
-const takeDown = async (eventId: unknown, messageId: unknown) => {
+const takeDown = async (eventId: unknown) => {
   if (typeof eventId === "string") await discord("DELETE", `${EVENTS}/${eventId}`);
-  if (typeof messageId === "string" && ANNOUNCE_CHANNEL_ID)
-    await discord("DELETE", `/channels/${ANNOUNCE_CHANNEL_ID}/messages/${messageId}`);
 };
 
 // shortcut: the whole file (up to the bucket's 5 MB) goes to Discord as-is; resize it here if
@@ -62,20 +57,20 @@ async function sync(db: Db, id: string, deleted: Record<string, unknown> = {}) {
   const { data: row, error } = await db
     .from("events")
     .select(
-      "title, description, starts_at, ends_at, location, place, link, image_path, private, series_id, discord_event_id, discord_message_id",
+      "title, description, starts_at, ends_at, location, place, link, image_path, private, series_id, discord_event_id",
     )
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
 
   if (!row) {
-    await takeDown(deleted.discord_event_id, deleted.discord_message_id);
+    await takeDown(deleted.discord_event_id);
     return "deleted";
   }
   if (row.private) {
     if (!row.discord_event_id) return "private";
-    await takeDown(row.discord_event_id, row.discord_message_id);
-    await db.from("events").update({ discord_event_id: null, discord_message_id: null })
+    await takeDown(row.discord_event_id);
+    await db.from("events").update({ discord_event_id: null })
       .eq("id", id).eq("discord_event_id", row.discord_event_id);
     return "removed";
   }
@@ -101,19 +96,6 @@ async function sync(db: Db, id: string, deleted: Record<string, unknown> = {}) {
     return "duplicate";
   }
 
-  if (ANNOUNCE_CHANNEL_ID) {
-    try {
-      // Discord shows the link as the event's card. No mentions: a title cannot ping @everyone.
-      const message = await discord("POST", `/channels/${ANNOUNCE_CHANNEL_ID}/messages`, {
-        content: `https://discord.com/events/${GUILD_ID}/${created.id}`,
-        allowed_mentions: { parse: [] },
-      });
-      if (message) await db.from("events").update({ discord_message_id: message.id }).eq("id", id);
-    } catch (e) {
-      // The event is up; a missed announcement is not worth undoing it for.
-      console.error(e);
-    }
-  }
   return "created";
 }
 
