@@ -469,45 +469,66 @@ dialog.sheet[open]::backdrop {
 }
 
 /* Between the sign-in panel and the OS sheet (signing in, or the OS sending someone to set up a
-   second factor): the vapor stays live behind, what is on the panel lifts away, the bare panel grows
-   into the sheet (or the sheet shrinks into the panel), then what is on it rises in. */
+   second factor): the vapor stays live behind, what is on the panel lifts away, a bare surface grows
+   from the panel into the sheet (or shrinks from the sheet into the panel), then what is on it rises
+   in. Only transform and opacity animate, so the compositor runs it even while the OS page is busy
+   starting up; the root layout drives the surface from the two measured boxes. */
 :root[data-scene='morph'] .vapor {
 	view-transition-name: vapor;
+}
+:root[data-scene='morph'] .os-sheet {
+	view-transition-name: os-sheet;
+}
+:root[data-scene='morph'] .os-surface {
+	view-transition-name: scene-surface;
 }
 :root[data-scene='morph']::view-transition-old(vapor) {
 	display: none;
 }
-:root[data-scene='morph']::view-transition-new(vapor) {
+:root[data-scene='morph']::view-transition-group(vapor),
+:root[data-scene='morph']::view-transition-new(vapor),
+:root[data-scene='morph']::view-transition-group(scene-surface),
+:root[data-scene='morph']::view-transition-old(scene-surface),
+:root[data-scene='morph']::view-transition-new(scene-surface) {
 	animation: none;
 }
-:root[data-scene='morph']::view-transition-group(scene-panel) {
-	animation-duration: 680ms;
-	animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-	/* The bare panel, drawn by the group itself while neither page is on it. */
-	background: var(--color-void);
-	outline: 1px solid var(--color-gray-200);
-	overflow: clip;
+:root[data-scene='morph']::view-transition-group(scene-surface) {
+	transform-origin: 0 0;
 }
-/* At their own size, so the growing panel reveals them instead of stretching them. */
+:root[data-scene='morph']::view-transition-group(scene-panel),
+:root[data-scene='morph']::view-transition-group(os-sheet) {
+	/* What is on the panels shows over the surface, which comes after them in the transition. */
+	z-index: 1;
+}
 :root[data-scene='morph']::view-transition-old(scene-panel),
-:root[data-scene='morph']::view-transition-new(scene-panel) {
-	inline-size: auto;
-	mix-blend-mode: normal;
-}
-:root[data-scene='morph']::view-transition-old(scene-panel) {
+:root[data-scene='morph']::view-transition-old(os-sheet) {
 	animation: scene-out 200ms var(--ease-out) both;
 }
-:root[data-scene='morph']::view-transition-new(scene-panel) {
+:root[data-scene='morph']::view-transition-new(scene-panel),
+:root[data-scene='morph']::view-transition-new(os-sheet) {
 	animation: scene-in 420ms var(--ease-out) 320ms both;
 }
 
 /* The OS sheet: it runs off the bottom of the screen, so it has no bottom edge. It clips rather than
    hides what overflows, so the header can still stick to the top. */
-.sheet {
+.os-sheet {
+	isolation: isolate;
 	border: 1px solid var(--color-gray-200);
 	border-bottom: 0;
 	background: var(--color-void);
 	overflow: clip;
+}
+/* A screen-high copy of the sheet's top, under its contents: the move from the sign-in panel grows
+   this instead of the sheet, which would stretch what is on it, and whose height changes as the
+   page loads. */
+.os-surface {
+	position: absolute;
+	inset: -1px -1px auto;
+	z-index: -1;
+	height: 100lvh;
+	border: inherit;
+	background: inherit;
+	pointer-events: none;
 }
 
 @keyframes scene-out {

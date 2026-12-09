@@ -28,6 +28,32 @@
 	const sceneOf = (to: Place) =>
 		!to || isBare(to.url.pathname) ? 'bare' : inAuth(to.route.id) ? 'auth' : 'os';
 
+	// The box the move between sign-in and the OS starts or ends at: the sign-in panel, or the top of
+	// the OS sheet.
+	const panelBox = () => {
+		const panel = document.querySelector('.os-surface') ?? document.querySelector('.scene-panel');
+		return panel && { box: panel.getBoundingClientRect(), sheet: panel.matches('.os-surface') };
+	};
+	type PanelBox = ReturnType<typeof panelBox>;
+
+	// Moves the sheet's surface between the two panels' boxes as a transform: the view transition's own
+	// resize would animate width and height on the main thread, which the OS page starting up stalls.
+	const grow = (from: PanelBox, to: PanelBox) => {
+		const sheet = from?.sheet ? from.box : to?.sheet ? to.box : undefined;
+		if (!from || !to || !sheet) return;
+		const at = (box: DOMRect) =>
+			`translate(${box.x}px, ${box.y}px) scale(${box.width / sheet.width}, ${box.height / sheet.height})`;
+		document.documentElement.animate(
+			{ transform: [at(from.box), at(to.box)] },
+			{
+				duration: 680,
+				easing: 'cubic-bezier(0.32, 0.72, 0, 1)',
+				fill: 'both',
+				pseudoElement: '::view-transition-group(scene-surface)'
+			}
+		);
+	};
+
 	onNavigate((nav) => {
 		if (!document.startViewTransition || reduced()) return;
 		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
@@ -38,13 +64,16 @@
 		// Into or out of the vapor, or between the sign-in panel and the OS sheet, app.css
 		// choreographs the pages piece by piece.
 		const root = document.documentElement;
-		if (from !== to)
-			root.dataset.scene = from === 'bare' ? 'enter' : to === 'bare' ? 'leave' : 'morph';
+		const scene =
+			from === to ? undefined : from === 'bare' ? 'enter' : to === 'bare' ? 'leave' : 'morph';
+		if (scene) root.dataset.scene = scene;
+		const before = panelBox();
 		return new Promise((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
 				await nav.complete;
 			});
+			if (scene === 'morph') transition.ready.then(() => grow(before, panelBox()));
 			transition.finished.finally(() => delete root.dataset.scene);
 		});
 	});
@@ -82,7 +111,8 @@
 {:else}
 	<!-- The OS is a sheet in the vapor: the vapor shows above it and at its sides, never below. -->
 	<div class="console flex flex-col px-3 pt-3 sm:px-6 sm:pt-6 lg:px-10 lg:pt-10 print:p-0">
-		<div class="scene-panel sheet relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col">
+		<div class="scene-panel os-sheet relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col">
+			<div class="os-surface" aria-hidden="true"></div>
 			<Header user={data.user} />
 			{#if data.user?.secondFactorRequired && !data.user.secondFactorEnforced}
 				<SecondFactorPrompt user={data.user} />
