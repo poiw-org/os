@@ -162,7 +162,7 @@
 <svelte:window onscroll={() => (scrolled = scrollY > 160)} />
 
 <div lang={getLocale()} class="console">
-	<header class="scene-bar bar tight" class:full={scrolled}>
+	<header class="bar tight" class:full={scrolled}>
 		<a
 			href={resolve('/')}
 			class="label brand-cell"
@@ -201,10 +201,7 @@
 
 	<main>
 		<section class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-			<div
-				class="scene-hero rise flex flex-col justify-between gap-12 p-6 md:p-12"
-				style="--d: 0ms"
-			>
+			<div class="rise flex flex-col justify-between gap-12 p-6 md:p-12" style="--d: 0ms">
 				<div>
 					<Brand size={150} />
 					<p class="label mt-6 text-[var(--c-mute)]">students makerspace @ hmu</p>
@@ -245,7 +242,7 @@
 				</div>
 			</div>
 
-			<div class="scene-aside rise p-2 md:p-4" style="--d: 100ms">
+			<div class="rise p-2 md:p-4" style="--d: 100ms">
 				<PrinterViewer />
 			</div>
 		</section>

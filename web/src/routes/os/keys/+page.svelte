@@ -73,5 +73,6 @@
 		</div>
 	{/if}
 
-	<InstallGuide />
+	<!-- After the keys, so they do not push it down when they arrive. -->
+	{#if keys.items || keys.error}<InstallGuide />{/if}
 </div>

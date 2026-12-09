@@ -176,7 +176,7 @@
 			>
 				{#if total}
 					<div
-						class="pointer-events-none absolute inset-x-0 border-t border-dashed border-gray-300 transition-[bottom] duration-400 ease-(--ease-out)"
+						class="average pointer-events-none absolute inset-x-0 border-t border-dashed border-gray-300 transition-[bottom] duration-400 ease-(--ease-out)"
 						style="bottom:{(average / peak) * MAX_BAR}px"
 						aria-hidden="true"
 					>
@@ -193,6 +193,7 @@
 							null && selected !== i
 							? 'opacity-30'
 							: ''}"
+						style:--i={i}
 						aria-hidden="true"
 					>
 						{#if hidden > 0}
@@ -201,7 +202,7 @@
 							>
 						{/if}
 						<!-- Reversed so the most frequent visitor sits right on the bar. -->
-						<span class="flex flex-col-reverse items-center">
+						<span class="people flex flex-col-reverse items-center">
 							{#each column.people.slice(0, STACKED) as [email] (email)}
 								<span class="-mt-2 ring-2 ring-paper last:mt-0">
 									<Avatar {email} size={22} square />
@@ -209,7 +210,7 @@
 							{/each}
 						</span>
 						<span
-							class="w-full max-w-8 transition-[height] duration-400 ease-(--ease-out) {column.count
+							class="bar-grow w-full max-w-8 transition-[height] duration-400 ease-(--ease-out) {column.count
 								? 'bar-fill'
 								: 'bar-empty'}"
 							style="height:{barHeight(column.count)}px"
@@ -239,3 +240,38 @@
 		</div>
 	</div>
 </section>
+
+<style>
+	/* On arrival the bars build up from the baseline, oldest day first, each followed by its people;
+	   the average line comes last. Clipped rather than scaled, so the plaques keep their size. */
+	@media (prefers-reduced-motion: no-preference) {
+		.bar-grow {
+			animation: grow 500ms var(--ease-out) calc(250ms + var(--i) * 18ms) backwards;
+		}
+		.people {
+			animation: land 320ms var(--ease-out) calc(450ms + var(--i) * 18ms) backwards;
+		}
+		.average {
+			animation: appear 400ms ease-out 900ms backwards;
+		}
+	}
+	@keyframes grow {
+		from {
+			clip-path: inset(100% 0 0);
+		}
+		to {
+			clip-path: inset(0);
+		}
+	}
+	@keyframes land {
+		from {
+			opacity: 0;
+			transform: translateY(6px);
+		}
+	}
+	@keyframes appear {
+		from {
+			opacity: 0;
+		}
+	}
+</style>

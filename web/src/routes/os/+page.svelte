@@ -325,6 +325,11 @@
 	);
 	const loaded = $derived(users.items && keys.items);
 	const loadError = $derived(users.error || keys.error);
+	// The dashboard fades in as one, once every list has answered: parts arriving on their own would
+	// pop in, push each other down and show "No door activity yet" before there is an answer.
+	const settled = $derived(
+		[users, keys, strayTags, activity, recent, unlocks].every((list) => list.items || list.error)
+	);
 
 	// A tag scan stops on its own after this long, so a forgotten scan does not linger.
 	const SCAN_TIMEOUT_MS = 60_000;
@@ -363,192 +368,196 @@
 	<title>{t('Users')}</title>
 </svelte:head>
 
-{#if keys.items && needsKey(keys.items, page.data.user.id, new Date(now))}
-	<div class="px-4 pt-4 md:px-8 md:pt-8"><KeyInvite /></div>
-{/if}
+{#if !settled}
+	<Loading />
+{:else}
+	{#if keys.items && needsKey(keys.items, page.data.user.id, new Date(now))}
+		<div class="rise px-4 pt-4 md:px-8 md:pt-8"><KeyInvite /></div>
+	{/if}
 
-{#if unlocks.items && loaded}
-	<UnlockChart unlocks={unlocks.items} personOf={unlockedBy} days={CHART_DAYS} {now} />
-{/if}
-
-<div class="stagger lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
-	<section class="flex min-w-0 flex-col gap-5 p-4 md:p-8">
-		<div class="flex flex-col gap-1">
-			<h1 class="text-xl font-bold">{t('Users')}</h1>
+	{#if unlocks.items && loaded}
+		<div class="rise" style="--d: 50ms">
+			<UnlockChart unlocks={unlocks.items} personOf={unlockedBy} days={CHART_DAYS} {now} />
 		</div>
+	{/if}
 
-		{#if unattached.length}
-			<section class="panel border-red-500/60 bg-red-500/5" aria-labelledby="stray-tags-title">
-				<div class="flex flex-col gap-1 border-b border-red-500/30 px-4 py-3">
-					<h2 id="stray-tags-title" class="flex items-center gap-2 font-bold text-red-500">
-						<span class="lamp lamp-red"></span>
-						{unattached.length}
-						{tn(
-							unattached.length,
-							'unidentified tag needs an owner',
-							'unidentified tags need an owner'
-						)}
-					</h2>
-					<p class="text-xs text-gray-600">
-						{t(
-							'These tags were used at the door but no key accounts for them. Open each one and attach it to the person it belongs to.'
-						)}
-					</p>
-				</div>
-				{#each unattached as tag, at (tag.id)}
-					<a href={keyPath(tag.id)} in:arrive={{ index: at }} class="row">
-						<span class="flex min-w-0 flex-col">
-							<span class="truncate font-mono"
-								>{tag.serialNumber ?? tag.claims?.aud ?? t('No serial number')}</span
-							>
-							<span class="truncate text-xs text-gray-400"
-								>{tag.claims?.jti
-									? `${t('Key')} ${tag.claims.jti.slice(0, 8)}${tag.claims.verified ? '' : ` (${t('unverified')})`}`
-									: t('No key on the tag')}</span
-							>
-						</span>
-						<span
-							class="shrink-0 text-right text-xs text-gray-400"
-							title={tag.lastSeen.toLocaleString(dateLocale())}
-							>{tag.sightings}× · {t('last {when}', { when: timeAgo(tag.lastSeen, now) })}</span
-						>
-					</a>
-				{/each}
-			</section>
-		{/if}
-
-		{#if !scanning}
-			<div
-				class="flex items-center gap-3 rounded-lg border bg-paper-2 py-1.5 pr-1.5 pl-3.5 text-gray-400 focus-within:border-brand-text"
-			>
-				<input
-					type="text"
-					bind:value={searchQuery}
-					id="search"
-					placeholder={t('Search users or tag S/N')}
-					class="w-full border-0! bg-transparent! p-1 text-ink shadow-none! outline-none!"
-				/>
-				{#if nfcSupported}
-					<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-					<span onclick={findByTag} class="btn shrink-0">{t('Scan tag')}</span>
-				{/if}
+	<div style="--d: 100ms" class="stagger lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+		<section class="flex min-w-0 flex-col gap-5 p-4 md:p-8">
+			<div class="flex flex-col gap-1">
+				<h1 class="text-xl font-bold">{t('Users')}</h1>
 			</div>
-		{:else}
-			<span class="flex items-center gap-2 self-start">
-				<span class="btn">{t('Hold the tag to the phone…')}</span>
-				<button type="button" class="btn" onclick={() => stopScan?.()}>{t('Cancel')}</button>
-			</span>
-		{/if}
 
-		{#if loadError}
-			<span class="flex items-center justify-center pt-10 text-center text-red-500"
-				>{loadError}</span
-			>
-		{:else if !loaded}
-			<Loading />
-		{:else}
-			<div class="flex flex-col gap-2" id="results">
-				<div class="panel">
-					{#each rows as { user, keys, active, seen }, at (user.id)}
-						<a href={userPath(user.id)} in:arrive={{ index: at }} class="row">
-							<span class="flex min-w-0 items-center gap-3">
-								<Avatar email={user.email} size={32} />
-								<span class="truncate">
-									{#if user.fullName}<span class="font-bold">{user.fullName}</span>
-										<span class="text-gray-400">{user.email}</span>{:else}{user.email}{/if}
-								</span>
-								{#if user.blocked}<span class="text-xs text-red-500">{t('blocked')}</span>{/if}
-								{#if seen}
-									<span
-										class="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-600"
-										title={seen.toLocaleString(dateLocale())}
-										><span class="lamp lamp-green"></span>{t('Last seen {when}', {
-											when: timeAgo(seen, now)
-										})}</span
-									>
-								{/if}
+			{#if unattached.length}
+				<section class="panel border-red-500/60 bg-red-500/5" aria-labelledby="stray-tags-title">
+					<div class="flex flex-col gap-1 border-b border-red-500/30 px-4 py-3">
+						<h2 id="stray-tags-title" class="flex items-center gap-2 font-bold text-red-500">
+							<span class="lamp lamp-red"></span>
+							{unattached.length}
+							{tn(
+								unattached.length,
+								'unidentified tag needs an owner',
+								'unidentified tags need an owner'
+							)}
+						</h2>
+						<p class="text-xs text-gray-600">
+							{t(
+								'These tags were used at the door but no key accounts for them. Open each one and attach it to the person it belongs to.'
+							)}
+						</p>
+					</div>
+					{#each unattached as tag, at (tag.id)}
+						<a href={keyPath(tag.id)} in:arrive={{ index: at }} class="row">
+							<span class="flex min-w-0 flex-col">
+								<span class="truncate font-mono"
+									>{tag.serialNumber ?? tag.claims?.aud ?? t('No serial number')}</span
+								>
+								<span class="truncate text-xs text-gray-400"
+									>{tag.claims?.jti
+										? `${t('Key')} ${tag.claims.jti.slice(0, 8)}${tag.claims.verified ? '' : ` (${t('unverified')})`}`
+										: t('No key on the tag')}</span
+								>
 							</span>
-							<span class="flex shrink-0 items-center gap-3 text-xs text-gray-400">
-								{#if keys.length}
-									<span class="flex items-center gap-1.5"
-										><span class="lamp {active ? 'lamp-green' : 'lamp-gray lamp-off'}"></span>{tn(
-											keys.length,
-											'{n} key',
-											'{n} keys'
-										)}{#if active}<span class="hidden md:inline">
-												· {t('{n} active', { n: active })}</span
-											>{/if}</span
-									>
-								{:else}
-									<span>{t('no keys')}</span>
-								{/if}
-							</span>
+							<span
+								class="shrink-0 text-right text-xs text-gray-400"
+								title={tag.lastSeen.toLocaleString(dateLocale())}
+								>{tag.sightings}× · {t('last {when}', { when: timeAgo(tag.lastSeen, now) })}</span
+							>
 						</a>
-					{:else}
-						<span class="block p-8 text-gray-400">{t('No users found.')}</span>
 					{/each}
-				</div>
-				{#if !query && withoutKeys > 0}
-					<button
-						onclick={() => (showAll = !showAll)}
-						class="self-start text-xs text-brand-text underline"
-						>{showAll
-							? t('Hide users without keys')
-							: t('Show {n} users without keys', { n: withoutKeys })}</button
-					>
-				{/if}
-			</div>
-		{/if}
-	</section>
-
-	<aside
-		class="flex min-w-0 flex-col gap-2 border-t p-4 *:shrink-0 md:p-8 lg:sticky lg:top-[49px] lg:h-[calc(100vh-49px)] lg:overflow-y-auto lg:border-t-0 lg:border-l"
-	>
-		<div class="flex items-center justify-between gap-3 pb-1">
-			<h2 class="text-xl font-bold">{t('Door entries')}</h2>
-			{#if filtered}
-				<button type="button" onclick={clearFilters} class="btn">{t('Clear filters')}</button>
+				</section>
 			{/if}
-		</div>
-		<div class="flex flex-col gap-2 pb-3">
-			<UserMultiSelect users={pickable} bind:selected={selectedUsers} />
-			<DateRange bind:from bind:to />
-		</div>
-		{#if searchError && filtered}
-			<span class="block pb-2 text-sm text-red-500">{searchError}</span>
-		{/if}
-		<div class="panel">
-			{#each shownEntries ?? [] as entry, at (entry.id)}
-				<div in:arrive={{ index: at }}>
-					<ActivityRow
-						{entry}
-						{now}
-						label={entry.openedBy
-							? withNameOrFallback(
-									users.items?.find((user) => user.id === entry.openedBy),
-									t('An admin')
-								)
-							: tagLabel(entry)}
+
+			{#if !scanning}
+				<div
+					class="flex items-center gap-3 rounded-lg border bg-paper-2 py-1.5 pr-1.5 pl-3.5 text-gray-400 focus-within:border-brand-text"
+				>
+					<input
+						type="text"
+						bind:value={searchQuery}
+						id="search"
+						placeholder={t('Search users or tag S/N')}
+						class="w-full border-0! bg-transparent! p-1 text-ink shadow-none! outline-none!"
 					/>
+					{#if nfcSupported}
+						<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
+						<span onclick={findByTag} class="btn shrink-0">{t('Scan tag')}</span>
+					{/if}
 				</div>
 			{:else}
-				<span class="block p-8 text-gray-400"
-					>{!shownEntries && filtered
-						? t('Searching…')
-						: filtered
-							? t('No entries match these filters.')
-							: t('No door activity yet.')}</span
-				>
-			{/each}
-		</div>
-		{#if filtered && results}
-			{#if !exhausted}
-				<div {@attach sentinel} class="py-4 text-center text-xs text-gray-400">
-					{loadingMore ? t('Loading more…') : ''}
-				</div>
-			{:else if results.length > PAGE_SIZE}
-				<p class="py-4 text-center text-xs text-gray-400">{t('End of results')}</p>
+				<span class="flex items-center gap-2 self-start">
+					<span class="btn">{t('Hold the tag to the phone…')}</span>
+					<button type="button" class="btn" onclick={() => stopScan?.()}>{t('Cancel')}</button>
+				</span>
 			{/if}
-		{/if}
-	</aside>
-</div>
+
+			{#if loadError}
+				<span class="flex items-center justify-center pt-10 text-center text-red-500"
+					>{loadError}</span
+				>
+			{:else}
+				<div class="flex flex-col gap-2" id="results">
+					<div class="panel">
+						{#each rows as { user, keys, active, seen }, at (user.id)}
+							<a href={userPath(user.id)} in:arrive={{ index: at }} class="row">
+								<span class="flex min-w-0 items-center gap-3">
+									<Avatar email={user.email} size={32} />
+									<span class="truncate">
+										{#if user.fullName}<span class="font-bold">{user.fullName}</span>
+											<span class="text-gray-400">{user.email}</span>{:else}{user.email}{/if}
+									</span>
+									{#if user.blocked}<span class="text-xs text-red-500">{t('blocked')}</span>{/if}
+									{#if seen}
+										<span
+											class="inline-flex shrink-0 items-center gap-1.5 text-xs text-gray-600"
+											title={seen.toLocaleString(dateLocale())}
+											><span class="lamp lamp-green"></span>{t('Last seen {when}', {
+												when: timeAgo(seen, now)
+											})}</span
+										>
+									{/if}
+								</span>
+								<span class="flex shrink-0 items-center gap-3 text-xs text-gray-400">
+									{#if keys.length}
+										<span class="flex items-center gap-1.5"
+											><span class="lamp {active ? 'lamp-green' : 'lamp-gray lamp-off'}"></span>{tn(
+												keys.length,
+												'{n} key',
+												'{n} keys'
+											)}{#if active}<span class="hidden md:inline">
+													· {t('{n} active', { n: active })}</span
+												>{/if}</span
+										>
+									{:else}
+										<span>{t('no keys')}</span>
+									{/if}
+								</span>
+							</a>
+						{:else}
+							<span class="block p-8 text-gray-400">{t('No users found.')}</span>
+						{/each}
+					</div>
+					{#if !query && withoutKeys > 0}
+						<button
+							onclick={() => (showAll = !showAll)}
+							class="self-start text-xs text-brand-text underline"
+							>{showAll
+								? t('Hide users without keys')
+								: t('Show {n} users without keys', { n: withoutKeys })}</button
+						>
+					{/if}
+				</div>
+			{/if}
+		</section>
+
+		<aside
+			class="flex min-w-0 flex-col gap-2 border-t p-4 *:shrink-0 md:p-8 lg:sticky lg:top-[49px] lg:h-[calc(100vh-49px)] lg:overflow-y-auto lg:border-t-0 lg:border-l"
+		>
+			<div class="flex items-center justify-between gap-3 pb-1">
+				<h2 class="text-xl font-bold">{t('Door entries')}</h2>
+				{#if filtered}
+					<button type="button" onclick={clearFilters} class="btn">{t('Clear filters')}</button>
+				{/if}
+			</div>
+			<div class="flex flex-col gap-2 pb-3">
+				<UserMultiSelect users={pickable} bind:selected={selectedUsers} />
+				<DateRange bind:from bind:to />
+			</div>
+			{#if searchError && filtered}
+				<span class="block pb-2 text-sm text-red-500">{searchError}</span>
+			{/if}
+			<div class="panel">
+				{#each shownEntries ?? [] as entry, at (entry.id)}
+					<div in:arrive={{ index: at }}>
+						<ActivityRow
+							{entry}
+							{now}
+							label={entry.openedBy
+								? withNameOrFallback(
+										users.items?.find((user) => user.id === entry.openedBy),
+										t('An admin')
+									)
+								: tagLabel(entry)}
+						/>
+					</div>
+				{:else}
+					<span class="block p-8 text-gray-400"
+						>{!shownEntries && filtered
+							? t('Searching…')
+							: filtered
+								? t('No entries match these filters.')
+								: t('No door activity yet.')}</span
+					>
+				{/each}
+			</div>
+			{#if filtered && results}
+				{#if !exhausted}
+					<div {@attach sentinel} class="py-4 text-center text-xs text-gray-400">
+						{loadingMore ? t('Loading more…') : ''}
+					</div>
+				{:else if results.length > PAGE_SIZE}
+					<p class="py-4 text-center text-xs text-gray-400">{t('End of results')}</p>
+				{/if}
+			{/if}
+		</aside>
+	</div>
+{/if}
