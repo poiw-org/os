@@ -25,12 +25,18 @@
 	onNavigate((nav) => {
 		if (!document.startViewTransition || reduced()) return;
 		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
-		if (inAuth(nav.from?.route.id) && inAuth(nav.to?.route.id)) return;
+		const from = inAuth(nav.from?.route.id);
+		const to = inAuth(nav.to?.route.id);
+		if (from && to) return;
+		// Into or out of the sign-in scene, app.css choreographs the pages piece by piece.
+		const root = document.documentElement;
+		if (from !== to) root.dataset.scene = to ? 'enter' : 'leave';
 		return new Promise((resolve) => {
-			document.startViewTransition(async () => {
+			const transition = document.startViewTransition(async () => {
 				resolve();
 				await nav.complete;
 			});
+			transition.finished.finally(() => delete root.dataset.scene);
 		});
 	});
 

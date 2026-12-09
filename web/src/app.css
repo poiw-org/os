@@ -410,6 +410,77 @@ dialog.sheet[open]::backdrop {
 	}
 }
 
+/* Into and out of the sign-in scene (data-scene, set by the root layout for one transition).
+   Entering: the home page's pieces drift off one after another, uncovering the vapor, then the panel
+   rises. Leaving: the panel goes first, the vapor dissolves over the home page, its pieces rise back. */
+:root[data-scene] .scene-bar {
+	view-transition-name: scene-bar;
+}
+:root[data-scene] .scene-hero {
+	view-transition-name: scene-hero;
+}
+:root[data-scene] .scene-aside {
+	view-transition-name: scene-aside;
+}
+:root[data-scene] .scene-panel {
+	view-transition-name: scene-panel;
+}
+:root[data-scene='enter']::view-transition-old(root) {
+	animation: scene-out 240ms var(--ease-out) both;
+}
+:root[data-scene='enter']::view-transition-old(scene-hero) {
+	animation: scene-out 240ms var(--ease-out) 40ms both;
+}
+:root[data-scene='enter']::view-transition-old(scene-aside) {
+	animation: scene-out 240ms var(--ease-out) 100ms both;
+}
+:root[data-scene='enter']::view-transition-old(scene-bar) {
+	animation: scene-out 240ms var(--ease-out) 160ms both;
+}
+:root[data-scene='enter']::view-transition-new(root) {
+	animation: scene-fade-in 600ms ease-out both;
+}
+:root[data-scene='enter']::view-transition-new(scene-panel) {
+	animation: scene-in var(--dur-page) var(--ease-out) 320ms both;
+}
+
+:root[data-scene='leave']::view-transition-old(scene-panel) {
+	animation: scene-out 180ms var(--ease-out) both;
+}
+:root[data-scene='leave']::view-transition-old(root) {
+	animation: none;
+}
+:root[data-scene='leave']::view-transition-new(root) {
+	animation: scene-fade-in 420ms ease-in-out 80ms both;
+}
+:root[data-scene='leave']::view-transition-new(scene-bar) {
+	animation: scene-in var(--dur-page) var(--ease-out) 260ms both;
+}
+:root[data-scene='leave']::view-transition-new(scene-hero) {
+	animation: scene-in var(--dur-page) var(--ease-out) 320ms both;
+}
+:root[data-scene='leave']::view-transition-new(scene-aside) {
+	animation: scene-in var(--dur-page) var(--ease-out) 380ms both;
+}
+
+@keyframes scene-out {
+	to {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+@keyframes scene-in {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+}
+@keyframes scene-fade-in {
+	from {
+		opacity: 0;
+	}
+}
+
 /* Cursors: the classic arrow and hand (static/cursors, see CREDITS.txt). The loading state is set on
    <html> by lib/busy.ts, so every page gets it without handling it. */
 :root {
@@ -464,8 +535,7 @@ body,
 	--date-input-width: 100%;
 	display: block;
 	width: 100%;
-	--bevel-raised:
-		inset 1px 1px 0 oklch(100% 0 0 / 0.14), inset -1px -1px 0 oklch(0% 0 0 / 0.25);
+	--bevel-raised: inset 1px 1px 0 oklch(100% 0 0 / 0.14), inset -1px -1px 0 oklch(0% 0 0 / 0.25);
 	--bevel-sunk: inset 1px 1px 3px oklch(0% 0 0 / 0.4), inset -1px -1px 0 oklch(100% 0 0 / 0.1);
 }
 .date-time-field > input[type='text'] {

@@ -162,7 +162,7 @@
 <svelte:window onscroll={() => (scrolled = scrollY > 160)} />
 
 <div lang={getLocale()} class="console">
-	<header class="bar tight" class:full={scrolled}>
+	<header class="scene-bar bar tight" class:full={scrolled}>
 		<a
 			href={resolve('/')}
 			class="label brand-cell"
@@ -201,7 +201,10 @@
 
 	<main>
 		<section class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
-			<div class="rise flex flex-col justify-between gap-12 p-6 md:p-12" style="--d: 0ms">
+			<div
+				class="scene-hero rise flex flex-col justify-between gap-12 p-6 md:p-12"
+				style="--d: 0ms"
+			>
 				<div>
 					<Brand size={150} />
 					<p class="label mt-6 text-[var(--c-mute)]">students makerspace @ hmu</p>
@@ -233,14 +236,16 @@
 						{#if data.user}
 							<a href={resolve('/os')} class="key key-signal">{t('Open OS')}</a>
 						{:else}
-							<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a>
+							<a href={resolve('/(auth)/onboarding')} class="key key-signal"
+								>{t('Become a member')}</a
+							>
 						{/if}
 						<a href="#about" class="key">{t("What's this about?")}</a>
 					</div>
 				</div>
 			</div>
 
-			<div class="rise p-2 md:p-4" style="--d: 100ms">
+			<div class="scene-aside rise p-2 md:p-4" style="--d: 100ms">
 				<PrinterViewer />
 			</div>
 		</section>
@@ -322,7 +327,8 @@
 						)}
 					</p>
 					{#if !data.user}
-						<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a>
+						<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a
+						>
 					{/if}
 				</div>
 				<div class="plate space-y-4 p-6">
@@ -378,7 +384,9 @@
 						)}
 					</p>
 					<div class="mt-auto flex flex-wrap gap-3 pt-2">
-						<a href={resolve(data.user ? '/os' : '/(auth)/login')} class="key">{t('Manage cards')}</a>
+						<a href={resolve(data.user ? '/os' : '/(auth)/login')} class="key"
+							>{t('Manage cards')}</a
+						>
 						<a href="https://github.com/poiw-org/Doora" class="key">GitHub</a>
 					</div>
 				</article>

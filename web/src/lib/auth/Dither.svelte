@@ -628,15 +628,21 @@ void main() {
 			if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
 		};
 
+		let sized = false;
 		const resize = () => {
 			const s = read();
 			const width = Math.max(1, container.clientWidth);
 			const height = Math.max(1, container.clientHeight);
 			const ratio = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+			const pixelsWide = Math.max(1, Math.round(width * ratio));
+			const pixelsHigh = Math.max(1, Math.round(height * ratio));
+			// Resizing clears the canvas and restarts the flow: only when the size really changed.
+			if (sized && pixelsWide === canvas.width && pixelsHigh === canvas.height) return;
+			sized = true;
 			view.width = width;
 			view.height = height;
-			canvas.width = Math.max(1, Math.round(width * ratio));
-			canvas.height = Math.max(1, Math.round(height * ratio));
+			canvas.width = pixelsWide;
+			canvas.height = pixelsHigh;
 			view.ratio = canvas.width / width;
 			allocate();
 			render();

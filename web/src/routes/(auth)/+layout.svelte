@@ -32,7 +32,9 @@
 </script>
 
 <div class="console">
-	<div class="fixed inset-0">
+	<!-- The large viewport height: a phone's address bar showing or hiding while scrolling must not
+	     resize the vapor, which would restart it. -->
+	<div class="fixed inset-x-0 top-0 h-lvh">
 		<Dither
 			waveColor="var(--color-brand-text)"
 			backgroundColor="var(--color-backing)"
@@ -50,7 +52,7 @@
 		<main class="flex flex-1 items-center justify-center py-10 lg:justify-start lg:pl-[4vw]">
 			<div
 				bind:this={panel}
-				class="panel rise sizer max-w-full"
+				class="scene-panel panel rise sizer max-w-full"
 				class:settled
 				style:width={size && `${size.width}px`}
 				style:height={size && `${size.height}px`}
