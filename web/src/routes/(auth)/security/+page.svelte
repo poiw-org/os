@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import {
 		dismissSecondFactorPrompt,
 		passkeysSupported,
@@ -23,7 +25,8 @@
 
 	onMount(() => (canUsePasskey = passkeysSupported()));
 
-	const enter = () => (window.location.href = '/os');
+	// Client-side, so the sign-in panel grows into the OS. The root layout reloads the user.
+	const enter = () => goto(resolve('/os'));
 
 	// They just said no here, so the app shouldn't ask again until the next sign-in.
 	const later = () => {

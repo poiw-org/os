@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { confirmEmailCode, sendEmailCode, signOut, verifyTotp } from '#lib/auth.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 	import AuthShell from '#lib/auth/AuthShell.svelte';
@@ -36,7 +38,8 @@
 		message = '';
 		try {
 			await (email ? confirmEmailCode(code.trim()) : verifyTotp(code.trim()));
-			window.location.href = '/os';
+			// Client-side, so the sign-in panel grows into the OS. The root layout reloads the user.
+			await goto(resolve('/os'));
 		} catch (e) {
 			message = e instanceof Error ? e.message : t('Could not verify the code.');
 			code = '';

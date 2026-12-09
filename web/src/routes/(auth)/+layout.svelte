@@ -2,16 +2,14 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { fade } from 'svelte/transition';
-	import Dither from '#lib/auth/Dither.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { reduced } from '#lib/motion.ts';
 	import LocaleSwitch from '#lib/ui/LocaleSwitch.svelte';
 
-	// Sign in, sign up, the second factor and a new password all happen in one scene: the vapor keeps
-	// running between them and the panel grows or shrinks to the next screen's content.
+	// Sign in, sign up, the second factor and a new password all happen in one scene: the vapor (in the
+	// root layout) keeps running between them and the panel grows or shrinks to the next screen's content.
 	let { children } = $props();
 
-	let panel = $state<HTMLElement>();
 	let content = $state<HTMLElement>();
 	let size = $state<{ width: number; height: number }>();
 	// The first size is set, not animated to.
@@ -32,26 +30,9 @@
 </script>
 
 <div class="console">
-	<!-- The large viewport height: a phone's address bar showing or hiding while scrolling must not
-	     resize the vapor, which would restart it. -->
-	<div class="fixed inset-x-0 top-0 h-lvh">
-		<Dither
-			waveColor="var(--color-brand-text)"
-			backgroundColor="var(--color-backing)"
-			ditherMode="bayer"
-			colorNum={4}
-			pixelSize={3}
-			waveSpeed={0.08}
-			waveFrequency={2.4}
-			waveAmplitude={0.35}
-			brightness={-0.12}
-			avoid={panel}
-		/>
-	</div>
 	<div class="relative flex min-h-screen flex-col px-6 py-8 sm:px-12">
 		<main class="flex flex-1 items-center justify-center py-10 lg:justify-start lg:pl-[4vw]">
 			<div
-				bind:this={panel}
 				class="scene-panel panel rise sizer max-w-full"
 				class:settled
 				style:width={size && `${size.width}px`}

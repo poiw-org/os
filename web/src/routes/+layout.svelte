@@ -2,7 +2,8 @@
 	import '../app.css';
 	import '#lib/console.css';
 	import { page, navigating } from '$app/state';
-	import { onNavigate } from '$app/navigation';
+	import { afterNavigate, onNavigate } from '$app/navigation';
+	import Dither from '#lib/auth/Dither.svelte';
 	import { reduced } from '#lib/motion.ts';
 	import { ready, setNavigating } from '#lib/busy.ts';
 	import Header from '#lib/header/Header.svelte';
@@ -19,18 +20,26 @@
 
 	// Leaving a page fades it out while the next one rises in on its own (.rise/.stagger). Same-page
 	// navigations (a ?type= change) and reduced motion skip it.
-	// The sign-in screens share one scene, which animates between them itself.
+	// The sign-in screens and the OS sit in one vapor scene; the home page and the consent screen bring
+	// their own full-bleed layout.
 	const inAuth = (id: string | null | undefined) => id?.startsWith('/(auth)') ?? false;
+	const isBare = (path: string) => ['/', '/oauth/consent'].includes(path);
+	type Place = { route: { id: string | null }; url: URL } | null;
+	const sceneOf = (to: Place) =>
+		!to || isBare(to.url.pathname) ? 'bare' : inAuth(to.route.id) ? 'auth' : 'os';
 
 	onNavigate((nav) => {
 		if (!document.startViewTransition || reduced()) return;
 		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
-		const from = inAuth(nav.from?.route.id);
-		const to = inAuth(nav.to?.route.id);
-		if (from && to) return;
-		// Into or out of the sign-in scene, app.css choreographs the pages piece by piece.
+		const from = sceneOf(nav.from);
+		const to = sceneOf(nav.to);
+		// The sign-in panel animates between its own screens.
+		if (from === 'auth' && to === 'auth') return;
+		// Into or out of the vapor, or between the sign-in panel and the OS sheet, app.css
+		// choreographs the pages piece by piece.
 		const root = document.documentElement;
-		if (from !== to) root.dataset.scene = to ? 'enter' : 'leave';
+		if (from !== to)
+			root.dataset.scene = from === 'bare' ? 'enter' : to === 'bare' ? 'leave' : 'morph';
 		return new Promise((resolve) => {
 			const transition = document.startViewTransition(async () => {
 				resolve();
@@ -40,33 +49,57 @@
 		});
 	});
 
-	// The home page and the consent screen bring their own full-bleed layout.
-	const bare = $derived(['/', '/oauth/consent'].includes(page.url.pathname));
+	const bare = $derived(isBare(page.url.pathname));
+	// The vapor flows around whichever panel the scene shows: the sign-in panel or the OS sheet.
+	let panel = $state<HTMLElement>();
+	afterNavigate(() => (panel = document.querySelector<HTMLElement>('.scene-panel') ?? undefined));
 </script>
 
+{#if !bare}
+	<!-- Outside the branches below, so the vapor keeps running from sign-in into the OS and back. The
+	     large viewport height: a phone's address bar showing or hiding while scrolling must not resize
+	     the vapor, which would restart it. -->
+	<div class="vapor fixed inset-x-0 top-0 h-lvh print:hidden">
+		<Dither
+			waveColor="var(--color-brand-text)"
+			backgroundColor="var(--color-backing)"
+			ditherMode="bayer"
+			colorNum={4}
+			pixelSize={3}
+			waveSpeed={0.08}
+			waveFrequency={2.4}
+			waveAmplitude={0.35}
+			brightness={-0.12}
+			avoid={panel}
+		/>
+	</div>
+{/if}
 {#if inAuth(page.route.id)}
 	<!-- Not keyed: the (auth) layout's scene stays mounted from one screen to the next. -->
 	{@render children()}
 {:else if bare}
 	{#key page.url.pathname}{@render children()}{/key}
 {:else}
-	<div class="console flex min-h-screen w-full flex-col">
-		<Header user={data.user} />
-		{#if data.user?.secondFactorRequired && !data.user.secondFactorEnforced}
-			<SecondFactorPrompt user={data.user} />
-		{/if}
-		<main class="mx-auto w-full max-w-[1500px] flex-1">
-			<!-- A new path starts a fresh page, so /os/users/a to /os/users/b never reuses stale state. -->
-			{#key page.url.pathname}{@render children()}{/key}
-		</main>
-		<footer id="footer" class="border-t text-xs text-gray-400 print:hidden">
-			<p class="mx-auto w-full max-w-[1500px] px-4 py-4 md:px-8">
-				{t('Open source project made by po/iw. Find the code on our')}
-				<a href="https://github.com/poiw-org" target="_blank" rel="noreferrer" class="font-bold"
-					>{t('GitHub page')}</a
-				>.
-			</p>
-		</footer>
+	<!-- The OS is a sheet in the vapor: the vapor shows above it and at its sides, never below. -->
+	<div class="console flex flex-col px-3 pt-3 sm:px-6 sm:pt-6 lg:px-10 lg:pt-10 print:p-0">
+		<div class="scene-panel sheet relative mx-auto flex w-full max-w-[1600px] flex-1 flex-col">
+			<Header user={data.user} />
+			{#if data.user?.secondFactorRequired && !data.user.secondFactorEnforced}
+				<SecondFactorPrompt user={data.user} />
+			{/if}
+			<main class="mx-auto w-full max-w-[1500px] flex-1">
+				<!-- A new path starts a fresh page, so /os/users/a to /os/users/b never reuses stale state. -->
+				{#key page.url.pathname}{@render children()}{/key}
+			</main>
+			<footer id="footer" class="border-t text-xs text-gray-400 print:hidden">
+				<p class="mx-auto w-full max-w-[1500px] px-4 py-4 md:px-8">
+					{t('Open source project made by po/iw. Find the code on our')}
+					<a href="https://github.com/poiw-org" target="_blank" rel="noreferrer" class="font-bold"
+						>{t('GitHub page')}</a
+					>.
+				</p>
+			</footer>
+		</div>
 	</div>
 {/if}
 <Notifications />

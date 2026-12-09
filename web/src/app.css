@@ -463,6 +463,53 @@ dialog.sheet[open]::backdrop {
 	animation: scene-in var(--dur-page) var(--ease-out) 380ms both;
 }
 
+/* The header goes with whatever page it is on in these, not on a layer of its own. */
+:root[data-scene] #menu {
+	view-transition-name: none;
+}
+
+/* Between the sign-in panel and the OS sheet (signing in, or the OS sending someone to set up a
+   second factor): the vapor stays live behind, what is on the panel lifts away, the bare panel grows
+   into the sheet (or the sheet shrinks into the panel), then what is on it rises in. */
+:root[data-scene='morph'] .vapor {
+	view-transition-name: vapor;
+}
+:root[data-scene='morph']::view-transition-old(vapor) {
+	display: none;
+}
+:root[data-scene='morph']::view-transition-new(vapor) {
+	animation: none;
+}
+:root[data-scene='morph']::view-transition-group(scene-panel) {
+	animation-duration: 680ms;
+	animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+	/* The bare panel, drawn by the group itself while neither page is on it. */
+	background: var(--color-void);
+	outline: 1px solid var(--color-gray-200);
+	overflow: clip;
+}
+/* At their own size, so the growing panel reveals them instead of stretching them. */
+:root[data-scene='morph']::view-transition-old(scene-panel),
+:root[data-scene='morph']::view-transition-new(scene-panel) {
+	inline-size: auto;
+	mix-blend-mode: normal;
+}
+:root[data-scene='morph']::view-transition-old(scene-panel) {
+	animation: scene-out 200ms var(--ease-out) both;
+}
+:root[data-scene='morph']::view-transition-new(scene-panel) {
+	animation: scene-in 420ms var(--ease-out) 320ms both;
+}
+
+/* The OS sheet: it runs off the bottom of the screen, so it has no bottom edge. It clips rather than
+   hides what overflows, so the header can still stick to the top. */
+.sheet {
+	border: 1px solid var(--color-gray-200);
+	border-bottom: 0;
+	background: var(--color-void);
+	overflow: clip;
+}
+
 @keyframes scene-out {
 	to {
 		opacity: 0;
