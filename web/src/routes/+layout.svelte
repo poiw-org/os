@@ -10,20 +10,22 @@
 	import SecondFactorPrompt from '#lib/auth/SecondFactorPrompt.svelte';
 	import type { LayoutProps } from './$types';
 	import { onMount } from 'svelte';
-	import { startFaviconGalaxy } from '#lib/favicon-galaxy.ts';
 	import { t } from '#lib/i18n.svelte.ts';
 
 	let { children, data }: LayoutProps = $props();
 
-	onMount(startFaviconGalaxy);
 	onMount(ready);
 	$effect(() => setNavigating(navigating.to !== null));
 
 	// Leaving a page fades it out while the next one rises in on its own (.rise/.stagger). Same-page
 	// navigations (a ?type= change) and reduced motion skip it.
+	// The sign-in screens share one scene, which animates between them itself.
+	const inAuth = (id: string | null | undefined) => id?.startsWith('/(auth)') ?? false;
+
 	onNavigate((nav) => {
 		if (!document.startViewTransition || reduced()) return;
 		if (nav.from?.url.pathname === nav.to?.url.pathname) return;
+		if (inAuth(nav.from?.route.id) && inAuth(nav.to?.route.id)) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
 				resolve();
@@ -32,21 +34,14 @@
 		});
 	});
 
-	// The auth screens bring their own full-bleed layout.
-	const bare = $derived(
-		[
-			'/',
-			'/login',
-			'/reset-password',
-			'/onboarding',
-			'/security',
-			'/verify',
-			'/oauth/consent'
-		].includes(page.url.pathname)
-	);
+	// The home page and the consent screen bring their own full-bleed layout.
+	const bare = $derived(['/', '/oauth/consent'].includes(page.url.pathname));
 </script>
 
-{#if bare}
+{#if inAuth(page.route.id)}
+	<!-- Not keyed: the (auth) layout's scene stays mounted from one screen to the next. -->
+	{@render children()}
+{:else if bare}
 	{#key page.url.pathname}{@render children()}{/key}
 {:else}
 	<div class="console flex min-h-screen w-full flex-col">

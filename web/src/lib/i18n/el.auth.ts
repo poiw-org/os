@@ -46,7 +46,7 @@ export const auth: Record<string, string> = {
 
 	// Shell
 	'Manousos Mikrotsipakis, the po/iw mascot': 'Μανούσος Μικροτσιπάκης, Mascot του po/iw',
-	'Open source by po/iw ·': 'Ανοιχτό λογισμικό από το po/iw ·',
+	Homepage: 'Αρχική σελίδα',
 
 	// Reset password and verify
 	'Could not set the password.': 'Δεν μπορέσαμε να ορίσουμε τον κωδικό.',
@@ -99,6 +99,7 @@ export const auth: Record<string, string> = {
 	'We sent a link to {email}. Open it to finish signing up.':
 		'Στείλαμε έναν σύνδεσμο στο {email}. Άνοιξέ τον για να ολοκληρώσεις την εγγραφή σου.',
 	'Step {n} of {total}': 'Βήμα {n} από {total}',
+	'Have an account?': 'Έχεις ήδη λογαριασμό;',
 	'Welcome. What should we call you?': 'Καλώς ήρθες. Πώς σε λένε;',
 	'Are you studying?': 'Σπουδάζεις;',
 	'Field of study': 'Τμήμα σπουδών',

@@ -8,6 +8,8 @@
 	import PrinterViewer from '#lib/PrinterViewer.svelte';
 	import Brand from '#lib/ui/Brand.svelte';
 	import LocaleSwitch from '#lib/ui/LocaleSwitch.svelte';
+	import Avatar from '#lib/ui/Avatar.svelte';
+	import SettingsModal from '#lib/header/SettingsModal.svelte';
 	import ServicesMenu from '#lib/ui/ServicesMenu.svelte';
 	import { getLocale, t } from '#lib/i18n.svelte.ts';
 	import type { PageProps } from './$types';
@@ -15,6 +17,7 @@
 	let { data }: PageProps = $props();
 	// Past the hero logo the bar grows to full height and shows the wordmark.
 	let scrolled = $state(false);
+	let settingsOpen = $state(false);
 
 	const email = 'poiw-group@hmu.gr';
 	// Labels are translated where they are shown; the English text doubles as each group's id.
@@ -173,16 +176,28 @@
 		<div class="grow"></div>
 		<a href="https://github.com/poiw-org" class="label hide-sm">GitHub</a>
 		<LocaleSwitch />
-		<a href={resolve(data.user ? '/os' : '/login')} class="label">
-			{data.user ? 'OS' : t('Sign in')}
-		</a>
-		{#if !data.user}
+		{#if data.user}
+			<!-- Not on a phone: no room left for the avatar, and the hero has "Open OS". -->
+			<a href={resolve('/os')} class="label hide-sm">{t('Go to your dashboard')} →</a>
+			<span>
+				<button
+					type="button"
+					onclick={() => (settingsOpen = true)}
+					aria-label={t('Settings')}
+					class="rounded-full hover:opacity-80"><Avatar email={data.user.email} size={24} /></button
+				>
+			</span>
+		{:else}
+			<a href={resolve('/(auth)/login')} class="label">{t('Sign in')}</a>
 			<!-- Not on a phone: the bar has no room left, and the hero shows the same button. -->
 			<div class="key-cell hide-sm">
-				<a href={resolve('/onboarding')} class="key key-signal">{t('Become a member')}</a>
+				<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a>
 			</div>
 		{/if}
 	</header>
+	{#if data.user && settingsOpen}
+		<SettingsModal user={data.user} onclose={() => (settingsOpen = false)} />
+	{/if}
 
 	<main>
 		<section class="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)]">
@@ -218,7 +233,7 @@
 						{#if data.user}
 							<a href={resolve('/os')} class="key key-signal">{t('Open OS')}</a>
 						{:else}
-							<a href={resolve('/onboarding')} class="key key-signal">{t('Become a member')}</a>
+							<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a>
 						{/if}
 						<a href="#about" class="key">{t("What's this about?")}</a>
 					</div>
@@ -307,7 +322,7 @@
 						)}
 					</p>
 					{#if !data.user}
-						<a href={resolve('/onboarding')} class="key key-signal">{t('Become a member')}</a>
+						<a href={resolve('/(auth)/onboarding')} class="key key-signal">{t('Become a member')}</a>
 					{/if}
 				</div>
 				<div class="plate space-y-4 p-6">
@@ -363,7 +378,7 @@
 						)}
 					</p>
 					<div class="mt-auto flex flex-wrap gap-3 pt-2">
-						<a href={resolve(data.user ? '/os' : '/login')} class="key">{t('Manage cards')}</a>
+						<a href={resolve(data.user ? '/os' : '/(auth)/login')} class="key">{t('Manage cards')}</a>
 						<a href="https://github.com/poiw-org/Doora" class="key">GitHub</a>
 					</div>
 				</article>

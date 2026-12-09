@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import {
@@ -101,9 +102,10 @@
 		return true;
 	};
 
+	// Client-side, so a second-factor step (/verify) opens in the same scene.
 	const enter = async () => {
 		if (await refuseForApp()) return;
-		window.location.href = '/os';
+		await goto(resolve('/os'));
 	};
 
 	const run = async (action: () => Promise<void>) => {
@@ -215,7 +217,7 @@
 		{#if mode === 'signin'}
 			<p class="text-gray-400">
 				{t('No account?')}
-				<a href={resolve('/onboarding')} class="text-brand-text underline">{t('Register')}</a>
+				<a href={resolve('/(auth)/onboarding')} class="text-brand-text underline">{t('Register')}</a>
 			</p>
 		{:else}
 			<p class="text-gray-400">

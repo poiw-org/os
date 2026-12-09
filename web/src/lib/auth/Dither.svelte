@@ -1,14 +1,13 @@
 <script>
 	// @ts-nocheck -- ported from a React/JS component; untyped on purpose.
 	import { onMount } from 'svelte';
-	import { createAscii } from './ascii.ts';
 
 	// An animated ordered-dither wave field in WebGL2: a noise field rendered at cell resolution,
-	// then quantised through a Bayer (or halftone, lines, ...) threshold. The pointer erases or
-	// reveals it, and a click sends a ripple. Colours are CSS colours, or `var(--token)`.
-	// `art` is optional ASCII art drawn over the field on wide screens: it fades in with the intro,
-	// is displaced by the same ripples, and takes its colour from `waveColor` / `backgroundColor`,
-	// whichever contrasts with the dither beneath each pixel.
+	// then quantised through a Bayer (or halftone, lines, ...) threshold. Colours are CSS colours, or
+	// `var(--token)`. `avoid` is an element on top of the field: the vapor flows around it like a
+	// liquid. Each frame a flow map (how far the vapor has been carried off its free drift) is advected
+	// along a velocity field that turns aside at the element, so when the element moves or resizes the
+	// vapor drifts into or out of the space over time instead of being remapped at once.
 	let {
 		waveSpeed = 0.05,
 		waveFrequency = 3,
@@ -18,21 +17,14 @@
 		colorNum = 4,
 		pixelSize = 2,
 		disableAnimation = false,
-		enableMouseInteraction = true,
-		mouseRadius = 1,
 		ditherMode = 'bayer',
 		palette = undefined,
 		scale = 1,
 		contrast = 1,
 		brightness = 0,
-		mouseEffect = 'erase',
-		mouseStrength = 1,
-		trail = 0.5,
-		clickRipple = true,
 		intro = true,
 		dpr = undefined,
-		art = undefined,
-		artLabel = undefined
+		avoid = /** @type {HTMLElement | undefined} */ (undefined)
 	} = $props();
 
 	const MODES = {
@@ -45,12 +37,12 @@
 		noise: 6,
 		none: 7
 	};
-	const EFFECTS = { erase: 0, reveal: 1, ripple: 2 };
-	const MAX_TRAIL = 16;
-	const MAX_RIPPLES = 4;
 	const MAX_PALETTE = 8;
-	const INTRO_SECONDS = 1.8;
-	const RIPPLE_SECONDS = 1.6;
+	// How much faster than the vapor's own drift the flow around `avoid` runs: it sets how quickly the
+	// vapor fills in or gives way when the element changes (about a box-width every 1 / (this × speed) s).
+	const FLOW_STRENGTH = 2;
+	// How far (in screen heights) each outlet's vapor has already spread when the page opens.
+	const INTRO_HEAD_START = 0.45;
 
 	const VERTEX = `#version 300 es
 in vec2 aPosition;
@@ -70,15 +62,10 @@ uniform float uWaveAmplitude;
 uniform float uScale;
 uniform float uContrast;
 uniform float uBrightness;
-uniform int uEffect;
-uniform float uRadius;
-uniform float uStrength;
-uniform vec3 uTrail[${MAX_TRAIL}];
-uniform int uTrailCount;
-uniform vec4 uRipples[${MAX_RIPPLES}];
-uniform int uRippleCount;
 uniform float uIntro;
 uniform float uReach;
+uniform sampler2D uFlow;
+uniform bool uHasFlow;
 out vec4 outColor;
 
 vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -138,43 +125,91 @@ void main() {
   vec2 uv = corner / uResolution - 0.5;
   uv.x *= uResolution.x / uResolution.y;
 
-  float touch = 0.0;
-  for (int i = 0; i < ${MAX_TRAIL}; i++) {
-    if (i >= uTrailCount) break;
-    vec3 point = uTrail[i];
-    float reach = uRadius * mix(0.55, 1.0, point.z);
-    touch = max(touch, point.z * (1.0 - smoothstep(0.0, reach, length(uv - point.xy))));
+  // The flow map says how far the vapor here has been carried off its free drift; where the flow
+  // squeezes it (it piles against the element) it is denser.
+  vec2 shift = vec2(0.0);
+  float squeeze = 0.0;
+  if (uHasFlow) {
+    ivec2 at = ivec2(gl_FragCoord.xy);
+    ivec2 last = textureSize(uFlow, 0) - 1;
+    shift = texelFetch(uFlow, at, 0).xy;
+    vec2 dx = texelFetch(uFlow, min(at + ivec2(1, 0), last), 0).xy - texelFetch(uFlow, max(at - ivec2(1, 0), ivec2(0)), 0).xy;
+    vec2 dy = texelFetch(uFlow, min(at + ivec2(0, 1), last), 0).xy - texelFetch(uFlow, max(at - ivec2(0, 1), ivec2(0)), 0).xy;
+    float step2 = 2.0 * uCell / uResolution.y;
+    squeeze = clamp(-(dx.x + dy.y) / step2, -0.4, 0.6);
   }
 
-  vec2 warp = vec2(0.0);
-  float ring = 0.0;
-  for (int i = 0; i < ${MAX_RIPPLES}; i++) {
-    if (i >= uRippleCount) break;
-    vec4 ripple = uRipples[i];
-    vec2 delta = uv - ripple.xy;
-    float dist = length(delta);
-    float life = clamp(ripple.z / ${RIPPLE_SECONDS.toFixed(2)}, 0.0, 1.0);
-    float wave = exp(-pow((dist - ripple.z * 0.9) / 0.07, 2.0)) * (1.0 - life) * (1.0 - life) * ripple.w;
-    warp += (dist > 0.0001 ? delta / dist : vec2(0.0)) * wave * 0.035;
-    ring += wave;
-  }
-
-  if (uEffect == 2 && touch > 0.0) {
-    vec3 head = uTrail[0];
-    vec2 delta = uv - head.xy;
-    float dist = length(delta);
-    warp += (dist > 0.0001 ? delta / dist : vec2(0.0)) * sin(dist / max(uRadius, 0.001) * 16.0 - uTime * 7.0) * 0.04 * touch * uStrength;
-  }
-
-  float f = pattern((uv + warp) / uScale);
-  if (uEffect == 0) f -= 0.5 * touch * uStrength;
-  if (uEffect == 1) f += 0.5 * touch * uStrength;
-  f += ring * 0.55;
+  float f = pattern((uv - shift) / uScale) + squeeze * 0.6;
   f = (f - 0.5) * uContrast + 0.5 + uBrightness;
-  float show = clamp((uIntro * uReach - length(uv)) / 0.45, 0.0, 1.0);
+  // The intro rolls the vapor in from the bottom-left corner; its own puffs run ahead of the front.
+  // Outlets around the corner and one halfway up the left edge, staggered (offset from the corner,
+  // and how far behind the first its front starts).
+  vec2 origin = vec2(-0.5 * uResolution.x / uResolution.y, -0.5);
+  const vec3 OUTLETS[6] = vec3[6](
+    vec3(0.0, 0.0, 0.0),
+    vec3(-0.02, 0.5, 0.08),
+    vec3(0.32, -0.02, 0.1),
+    vec3(-0.02, 0.28, 0.16),
+    vec3(0.66, -0.02, 0.3),
+    vec3(-0.02, 0.58, 0.36)
+  );
+  float reached = -1e3;
+  for (int i = 0; i < 6; i++)
+    reached = max(reached, uIntro * uReach - OUTLETS[i].z - length(uv - origin - OUTLETS[i].xy));
+  float front = reached + 0.35 * (f - 0.5);
+  float show = clamp(front / 0.45, 0.0, 1.0);
   float v = clamp(f, 0.0, 1.0) * show * show * (3.0 - 2.0 * show);
-  // Blue and alpha carry the ripple displacement, so the art can be warped by the same waves.
-  outColor = vec4(floor(v * 255.0) / 255.0, fract(v * 255.0), clamp(0.5 + warp * 4.0, 0.0, 1.0));
+  // A thin mist hangs everywhere, slowly shifting, so the gaps between the vapor are never pitch black.
+  float mist = 0.22 + 0.08 * cnoise(uv * 1.3 + uTime * uWaveSpeed * 0.5);
+  v = max(v, mist);
+  outColor = vec4(floor(v * 255.0) / 255.0, fract(v * 255.0), 0.0, 1.0);
+}`;
+
+	// One step of the flow map: semi-Lagrangian advection along the velocity field, plus how far that
+	// velocity strays from the free drift. It eases back to nothing over a few seconds.
+	const FLOW_FRAGMENT = `#version 300 es
+precision highp float;
+uniform sampler2D uFlow;
+uniform vec2 uResolution;
+uniform float uCell;
+uniform vec2 uWind;
+uniform vec4 uAvoid;
+uniform float uDt;
+out vec4 outColor;
+
+vec2 velocity(vec2 uv) {
+  if (uAvoid.z <= 0.0) return uWind;
+  vec2 p = uv - uAvoid.xy;
+  vec2 q = abs(p) - uAvoid.zw;
+  vec2 m = max(q, 0.0);
+  float d = length(m) + min(max(q.x, q.y), 0.0);
+  vec2 n = sign(p) * (length(m) > 0.0 ? m / length(m) : (q.x > q.y ? vec2(1.0, 0.0) : vec2(0.0, 1.0)));
+  // The steering fades out a little way under the element too, so the streams either side of its
+  // edge don't part along a seam.
+  float near = exp(-max(d, 0.0) / 0.15) * smoothstep(-0.12, 0.0, d);
+  // Only the part heading into the surface turns, to run along it; flow leaving it is left alone.
+  float into = min(dot(uWind, n), 0.0);
+  vec2 along = uWind - dot(uWind, n) * n;
+  // Where the flow meets a face head-on (along ~ 0) it slows and splits gradually, not along a seam.
+  vec2 tangent = along / (length(along) + 0.5 * length(uWind));
+  return uWind + (-into * n + tangent * -into) * near;
+}
+
+void main() {
+  float aspect = uResolution.x / uResolution.y;
+  vec2 corner = (gl_FragCoord.xy - 0.5) * uCell;
+  vec2 uv = corner / uResolution - 0.5;
+  uv.x *= aspect;
+  vec2 v = velocity(uv);
+  vec2 from = uv - v * uDt;
+  vec2 tex = ((vec2(from.x / aspect, from.y) + 0.5) * uResolution / uCell + 0.5) / vec2(textureSize(uFlow, 0));
+  // A little viscosity: each step blends with the neighbours, so shear between streams spreads out.
+  vec2 texel = 1.0 / vec2(textureSize(uFlow, 0));
+  vec2 around = texture(uFlow, tex + vec2(texel.x, 0.0)).xy + texture(uFlow, tex - vec2(texel.x, 0.0)).xy
+    + texture(uFlow, tex + vec2(0.0, texel.y)).xy + texture(uFlow, tex - vec2(0.0, texel.y)).xy;
+  vec2 here = texture(uFlow, tex).xy;
+  vec2 before = here + min(0.2, 8.0 * uDt) * (around - 4.0 * here);
+  outColor = vec4(before * exp(-uDt / 6.0) + (v - uWind) * uDt, 0.0, 1.0);
 }`;
 
 	const DITHER_FRAGMENT = `#version 300 es
@@ -190,11 +225,6 @@ uniform vec3 uBackground;
 uniform vec3 uPalette[${MAX_PALETTE}];
 uniform int uPaletteCount;
 uniform float uTransparent;
-uniform sampler2D uMascot;
-uniform vec4 uMascotRect;
-uniform vec2 uCanvas;
-uniform float uIntro;
-uniform float uReach;
 out vec4 outColor;
 
 const float bayer8[64] = float[64](
@@ -290,26 +320,6 @@ void main() {
   vec2 cell = floor(gl_FragCoord.xy / uCellDevice);
   vec4 sampleValue = texelFetch(uField, clamp(ivec2(cell), ivec2(0), uFieldSize - 1), 0);
   shade(cell, sampleValue);
-  if (uMascotRect.z <= 0.0) return;
-  vec2 shift = (sampleValue.ba - 0.5) * uCanvas.y;
-  vec2 at = (gl_FragCoord.xy - shift - uMascotRect.xy) / uMascotRect.zw;
-  if (any(lessThan(at, vec2(0.0))) || any(greaterThan(at, vec2(1.0)))) return;
-  float glyph = clamp(texture(uMascot, at).a * 1.5, 0.0, 1.0);
-
-  // Same reveal as the wave field, so the art fades in with the background.
-  vec2 uv = gl_FragCoord.xy / uCanvas - 0.5;
-  uv.x *= uCanvas.x / uCanvas.y;
-  float show = clamp((uIntro * uReach - length(uv)) / 0.45, 0.0, 1.0);
-  show = show * show * (3.0 - 2.0 * show);
-
-  // The ink is the dither's own palette read from the opposite end: where the pixel beneath sits
-  // near the wave colour the art takes the background colour, and the other way round.
-  const vec3 weights = vec3(0.2126, 0.7152, 0.0722);
-  float low = dot(toSrgb(uBackground), weights);
-  float high = dot(toSrgb(uWave), weights);
-  float under = clamp((dot(outColor.rgb, weights) - low) / max(high - low, 0.001), 0.0, 1.0);
-  vec3 ink = mix(toSrgb(uWave), toSrgb(uBackground), smoothstep(0.25, 0.75, under));
-  outColor.rgb = mix(outColor.rgb, ink, glyph * show);
 }`;
 
 	const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -352,7 +362,6 @@ void main() {
 
 	let container;
 	let canvas;
-	let tip = $state();
 	let wake;
 
 	/** The current props, normalised. Read inside the effect so a prop change redraws. */
@@ -365,20 +374,13 @@ void main() {
 		colorNum: Math.max(2, colorNum),
 		pixelSize: Math.max(1, pixelSize),
 		disableAnimation,
-		enableMouseInteraction,
-		mouseRadius: Math.max(0.001, mouseRadius),
 		mode: MODES[ditherMode] ?? 0,
 		palette: Array.isArray(palette) ? palette.filter(Boolean).slice(0, MAX_PALETTE) : [],
 		scale: Math.max(0.05, scale),
 		contrast,
 		brightness,
-		effect: EFFECTS[mouseEffect] ?? 0,
-		mouseStrength: Math.max(0, mouseStrength),
-		trail: clamp(trail, 0, 1),
-		clickRipple,
 		intro,
-		dpr,
-		art
+		dpr
 	});
 
 	onMount(() => {
@@ -394,6 +396,13 @@ void main() {
 		const wave = link(gl, WAVE_FRAGMENT);
 		const dither = link(gl, DITHER_FRAGMENT);
 		if (!wave || !dither) return;
+		// The flow map needs float render targets; without them the vapor just ignores `avoid`.
+		const flowProgram = gl.getExtension('EXT_color_buffer_float') ? link(gl, FLOW_FRAGMENT) : null;
+		const flowMaps = flowProgram
+			? [0, 1].map(() => ({ texture: gl.createTexture(), buffer: gl.createFramebuffer() }))
+			: [];
+		let flowRead = 0;
+		let flowWarm = false;
 
 		const buffer = gl.createBuffer();
 		const vao = gl.createVertexArray();
@@ -410,18 +419,6 @@ void main() {
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
 		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 		const framebuffer = gl.createFramebuffer();
-
-		// The art is a canvas drawn by createAscii and uploaded whenever it reshuffles.
-		const mascotTexture = gl.createTexture();
-		gl.bindTexture(gl.TEXTURE_2D, mascotTexture);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-		gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-		let ascii = null;
-		let asciiDirty = false;
-		let asciiAt = 0;
-		let disposed = false;
 
 		const probe = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
 		const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -447,13 +444,9 @@ void main() {
 		};
 
 		const view = { width: 1, height: 1, ratio: 1, cell: 1, cellCss: 1, cols: 1, rows: 1 };
-		const pointer = { x: 0, y: 0, inside: false, set: false };
-		const trailPoints = [];
-		const ripples = [];
-		const trailData = new Float32Array(MAX_TRAIL * 3);
-		const rippleData = new Float32Array(MAX_RIPPLES * 4);
 		const paletteData = new Float32Array(MAX_PALETTE * 3);
-		const state = { time: 0, hx: 0, hy: 0, presence: 0, reveal: read().intro && !reduce ? 0 : 1 };
+		// The outlets open already puffing, so there is vapor from the first frame.
+		const state = { time: 0, reveal: read().intro && !reduce ? -1 : 1 };
 		let raf = 0;
 		let last = 0;
 		let visible = true;
@@ -479,22 +472,74 @@ void main() {
 			);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
 			gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, field, 0);
+			// New, empty flow maps: warm them up again on the next frame.
+			flowWarm = false;
+			for (const map of flowMaps) {
+				gl.bindTexture(gl.TEXTURE_2D, map.texture);
+				gl.texImage2D(
+					gl.TEXTURE_2D,
+					0,
+					gl.RG16F,
+					view.cols,
+					view.rows,
+					0,
+					gl.RG,
+					gl.HALF_FLOAT,
+					null
+				);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+				gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+				gl.bindFramebuffer(gl.FRAMEBUFFER, map.buffer);
+				gl.framebufferTexture2D(
+					gl.FRAMEBUFFER,
+					gl.COLOR_ATTACHMENT0,
+					gl.TEXTURE_2D,
+					map.texture,
+					0
+				);
+			}
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 		};
 
-		const toUv = (x, y) => {
-			const aspect = view.width / view.height;
-			return [(x / view.width - 0.5) * aspect, -(y / view.height - 0.5)];
+		/** The avoided element as centre and half size, in the wave shader's units (height = 1, y up). */
+		const avoidBox = () => {
+			if (!avoid) return [0, 0, 0, 0];
+			const box = avoid.getBoundingClientRect();
+			const at = container.getBoundingClientRect();
+			const h = view.height;
+			const cx = box.left - at.left + box.width / 2;
+			const cy = h - (box.top - at.top + box.height / 2);
+			return [(cx - view.width / 2) / h, cy / h - 0.5, box.width / 2 / h, box.height / 2 / h];
 		};
 
-		/** Where the art sits, in device pixels from the bottom-left: right half, desktop widths only. */
-		const mascotRect = () => {
-			if (!ascii || view.width < 1024) return [0, 0, 0, 0];
-			const aspect = ascii.canvas.width / ascii.canvas.height;
-			const h = Math.min(0.8 * view.height, (0.47 * view.width) / aspect);
-			const w = h * aspect;
-			const r = view.ratio;
-			return [(0.75 * view.width - w / 2) * r, (0.46 * view.height - h / 2) * r, w * r, h * r];
+		// How far the intro front travels to cover the screen from the bottom-left corner.
+		const reach = () => Math.hypot(view.width / view.height, 1) + 0.65;
+
+		/** Advances the flow map by `dt` seconds. */
+		const advect = (dt) => {
+			if (!flowProgram) return;
+			const s = read();
+			const [from, to] = [flowMaps[flowRead], flowMaps[1 - flowRead]];
+			gl.bindVertexArray(vao);
+			gl.bindFramebuffer(gl.FRAMEBUFFER, to.buffer);
+			gl.viewport(0, 0, view.cols, view.rows);
+			gl.useProgram(flowProgram.program);
+			const u = flowProgram.uniforms;
+			gl.activeTexture(gl.TEXTURE1);
+			gl.bindTexture(gl.TEXTURE_2D, from.texture);
+			gl.uniform1i(u.uFlow, 1);
+			gl.uniform2f(u.uResolution, canvas.width / view.ratio, canvas.height / view.ratio);
+			gl.uniform1f(u.uCell, view.cellCss);
+			// The drift the flow turns aside: up and to the right, like the vapor's own.
+			const wind = s.waveSpeed * FLOW_STRENGTH;
+			gl.uniform2f(u.uWind, wind, wind);
+			gl.uniform4fv(u.uAvoid, avoidBox());
+			gl.uniform1f(u.uDt, dt);
+			gl.drawArrays(gl.TRIANGLES, 0, 3);
+			gl.activeTexture(gl.TEXTURE0);
+			flowRead = 1 - flowRead;
 		};
 
 		const render = () => {
@@ -502,20 +547,7 @@ void main() {
 			const expected = Math.max(1, Math.round(s.pixelSize * view.ratio));
 			if (expected !== view.cell) allocate();
 
-			let trailCount = 0;
-			for (let i = 0; i < trailPoints.length && trailCount < MAX_TRAIL; i++) {
-				const point = trailPoints[i];
-				if (point.weight <= 0.01) continue;
-				trailData.set([point.x, point.y, point.weight], trailCount * 3);
-				trailCount++;
-			}
-			let rippleCount = 0;
-			for (let i = ripples.length - 1; i >= 0 && rippleCount < MAX_RIPPLES; i--) {
-				rippleData.set([ripples[i].x, ripples[i].y, ripples[i].age, 1], rippleCount * 4);
-				rippleCount++;
-			}
-
-			const eased = s.intro && !reduce ? state.reveal * state.reveal * (3 - 2 * state.reveal) : 1;
+			const progress = s.intro && !reduce ? state.reveal : 1;
 
 			gl.bindVertexArray(vao);
 			gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
@@ -531,15 +563,15 @@ void main() {
 			gl.uniform1f(w.uScale, s.scale);
 			gl.uniform1f(w.uContrast, s.contrast);
 			gl.uniform1f(w.uBrightness, s.brightness);
-			gl.uniform1i(w.uEffect, s.effect);
-			gl.uniform1f(w.uRadius, s.mouseRadius);
-			gl.uniform1f(w.uStrength, s.mouseStrength);
-			gl.uniform3fv(w.uTrail, trailData);
-			gl.uniform1i(w.uTrailCount, trailCount);
-			gl.uniform4fv(w.uRipples, rippleData);
-			gl.uniform1i(w.uRippleCount, rippleCount);
-			gl.uniform1f(w.uIntro, eased);
-			gl.uniform1f(w.uReach, 0.5 * Math.hypot(view.width / view.height, 1) + 0.45);
+			gl.uniform1f(w.uIntro, progress);
+			gl.uniform1f(w.uReach, reach());
+			gl.uniform1i(w.uHasFlow, flowProgram ? 1 : 0);
+			if (flowProgram) {
+				gl.activeTexture(gl.TEXTURE1);
+				gl.bindTexture(gl.TEXTURE_2D, flowMaps[flowRead].texture);
+				gl.uniform1i(w.uFlow, 1);
+				gl.activeTexture(gl.TEXTURE0);
+			}
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 
 			gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -560,23 +592,6 @@ void main() {
 			s.palette.forEach((value, index) => paletteData.set(toColor(value), index * 3));
 			gl.uniform3fv(d.uPalette, paletteData);
 			gl.uniform1i(d.uPaletteCount, s.palette.length);
-			gl.uniform2f(d.uCanvas, canvas.width, canvas.height);
-			gl.uniform1f(d.uIntro, eased);
-			gl.uniform1f(d.uReach, 0.5 * Math.hypot(view.width / view.height, 1) + 0.45);
-			const rect = mascotRect();
-			gl.uniform4f(d.uMascotRect, rect[0], rect[1], rect[2], rect[3]);
-			gl.uniform1i(d.uMascot, 1);
-			if (rect[2] > 0) {
-				gl.activeTexture(gl.TEXTURE1);
-				gl.bindTexture(gl.TEXTURE_2D, mascotTexture);
-				if (asciiDirty) {
-					gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-					gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, ascii.canvas);
-					gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-					asciiDirty = false;
-				}
-				gl.activeTexture(gl.TEXTURE0);
-			}
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 		};
 
@@ -586,59 +601,25 @@ void main() {
 			const s = read();
 			const dt = last ? clamp((now - last) / 1000, 0.0005, 0.05) : 1 / 60;
 			last = now;
+			if (!reduce) {
+				// On the first frame the flow catches up on a few seconds, so the vapor already bends around
+				// the element when it gets there.
+				if (!flowWarm && avoid) {
+					for (let i = 0; i < 60; i++) advect(1 / 20);
+					flowWarm = true;
+				}
+				advect(dt);
+			}
 			if (!s.disableAnimation && !reduce) state.time += dt;
 
-			const engaged = s.enableMouseInteraction && pointer.inside && !reduce;
-			state.presence +=
-				((engaged ? 1 : 0) - state.presence) * (1 - Math.exp(-dt / (engaged ? 0.12 : 0.35)));
-			if (pointer.set) {
-				const [tx, ty] = toUv(pointer.x, pointer.y);
-				const follow = 1 - Math.exp(-dt / 0.06);
-				const moved = Math.hypot(tx - state.hx, ty - state.hy);
-				state.hx += (tx - state.hx) * follow;
-				state.hy += (ty - state.hy) * follow;
-				const decay = Math.exp(-dt / (0.08 + s.trail * 0.7));
-				trailPoints.forEach((point) => {
-					point.weight *= decay;
-				});
-				const head = trailPoints[0];
-				if (!head || Math.hypot(head.x - state.hx, head.y - state.hy) > 0.012 || moved > 0.012) {
-					trailPoints.unshift({ x: state.hx, y: state.hy, weight: state.presence });
-				} else {
-					head.x = state.hx;
-					head.y = state.hy;
-					head.weight = state.presence;
-				}
-				if (s.trail <= 0.001) trailPoints.length = Math.min(trailPoints.length, 1);
-				while (
-					trailPoints.length > MAX_TRAIL ||
-					(trailPoints.length > 1 && trailPoints[trailPoints.length - 1].weight < 0.01)
-				) {
-					trailPoints.pop();
-				}
-			}
-
-			for (let i = ripples.length - 1; i >= 0; i--) {
-				ripples[i].age += dt;
-				if (ripples[i].age >= RIPPLE_SECONDS) ripples.splice(i, 1);
-			}
-
-			if (ascii && now - asciiAt >= 1000 / 12) {
-				asciiAt = now;
-				ascii.draw(state.time, !reduce && !s.disableAnimation);
-				asciiDirty = true;
-			}
-
 			if (!s.intro || reduce) state.reveal = 1;
-			else if (state.reveal < 1) state.reveal = Math.min(1, state.reveal + dt / INTRO_SECONDS);
+			else if (state.reveal < 0) state.reveal = INTRO_HEAD_START / reach();
+			// The front moves as fast as the vapor drifts: waveSpeed along each axis, so √2 diagonally.
+			else if (state.reveal < 1)
+				state.reveal = Math.min(1, state.reveal + (dt * s.waveSpeed * Math.SQRT2) / reach());
 
 			render();
-			const busy =
-				!s.disableAnimation ||
-				state.reveal < 1 ||
-				ripples.length > 0 ||
-				state.presence > 0.002 ||
-				trailPoints.some((point) => point.weight > 0.01);
+			const busy = !s.disableAnimation || state.reveal < 1;
 			if (busy && !reduce) raf = requestAnimationFrame(frame);
 			else last = 0;
 		};
@@ -662,72 +643,6 @@ void main() {
 			start();
 		};
 
-		const locate = (event) => {
-			const rect = container.getBoundingClientRect();
-			pointer.x = event.clientX - rect.left;
-			pointer.y = event.clientY - rect.top;
-			pointer.inside =
-				pointer.x >= 0 && pointer.y >= 0 && pointer.x <= rect.width && pointer.y <= rect.height;
-			if (pointer.inside && !pointer.set) {
-				const [x, y] = toUv(pointer.x, pointer.y);
-				state.hx = x;
-				state.hy = y;
-				pointer.set = true;
-			}
-		};
-
-		// The label follows the pointer while it is over one of the art's drawn characters. The hit
-		// test reads the art text, not pixels, and the tip is moved with a transform, so hovering
-		// costs no rendering work.
-		const artRows = (read().art ?? '').split('\n');
-		const artCols = Math.max(0, ...artRows.map((row) => row.length));
-		const updateTip = () => {
-			let hit = false;
-			const rect = mascotRect();
-			if (tip && pointer.inside && rect[2] > 0) {
-				const r = view.ratio;
-				const ax = (pointer.x - rect[0] / r) / (rect[2] / r);
-				const ay = (pointer.y - (view.height - (rect[1] + rect[3]) / r)) / (rect[3] / r);
-				if (ax >= 0 && ax < 1 && ay >= 0 && ay < 1) {
-					const char = artRows[Math.floor(ay * artRows.length)]?.[Math.floor(ax * artCols)];
-					hit = !!char && char !== ' ';
-				}
-			}
-			if (!tip) return;
-			if (hit) {
-				const flip = pointer.x + 16 + tip.offsetWidth > view.width - 8;
-				const x = flip ? pointer.x - 16 - tip.offsetWidth : pointer.x + 16;
-				tip.style.transform = `translate3d(${x}px, ${pointer.y + 18}px, 0)`;
-			}
-			tip.classList.toggle('on', hit);
-		};
-
-		const onPointerMove = (event) => {
-			locate(event);
-			updateTip();
-			start();
-		};
-
-		const onPointerDown = (event) => {
-			const s = read();
-			locate(event);
-			if (!pointer.inside || !s.clickRipple || reduce) return;
-			const [x, y] = toUv(pointer.x, pointer.y);
-			ripples.push({ x, y, age: 0 });
-			if (ripples.length > MAX_RIPPLES) ripples.shift();
-			start();
-		};
-
-		const onPointerUp = (event) => {
-			if (event.pointerType !== 'mouse') {
-				pointer.inside = false;
-				updateTip();
-			}
-		};
-		const onPointerLeave = () => {
-			pointer.inside = false;
-			updateTip();
-		};
 		const onVisibility = () => {
 			last = 0;
 			start();
@@ -743,25 +658,8 @@ void main() {
 			}
 		});
 		intersection.observe(container);
-		window.addEventListener('pointermove', onPointerMove, { passive: true });
-		window.addEventListener('pointerdown', onPointerDown, { passive: true });
-		window.addEventListener('pointerup', onPointerUp, { passive: true });
-		window.addEventListener('pointercancel', onPointerUp, { passive: true });
-		document.documentElement.addEventListener('pointerleave', onPointerLeave);
 		document.addEventListener('visibilitychange', onVisibility);
 		resize();
-
-		const source = read().art;
-		if (source) {
-			createAscii(source).then((made) => {
-				if (disposed) return;
-				ascii = made;
-				ascii.draw(0, false);
-				asciiDirty = true;
-				render();
-				start();
-			});
-		}
 
 		let lastDpr = read().dpr;
 		wake = () => {
@@ -776,24 +674,22 @@ void main() {
 		};
 
 		return () => {
-			disposed = true;
 			cancelAnimationFrame(raf);
 			wake = undefined;
 			resizeObserver.disconnect();
 			intersection.disconnect();
-			window.removeEventListener('pointermove', onPointerMove);
-			window.removeEventListener('pointerdown', onPointerDown);
-			window.removeEventListener('pointerup', onPointerUp);
-			window.removeEventListener('pointercancel', onPointerUp);
-			document.documentElement.removeEventListener('pointerleave', onPointerLeave);
 			document.removeEventListener('visibilitychange', onVisibility);
 			gl.deleteProgram(wave.program);
 			gl.deleteProgram(dither.program);
 			gl.deleteBuffer(buffer);
 			gl.deleteVertexArray(vao);
 			gl.deleteTexture(field);
-			gl.deleteTexture(mascotTexture);
 			gl.deleteFramebuffer(framebuffer);
+			if (flowProgram) gl.deleteProgram(flowProgram.program);
+			for (const map of flowMaps) {
+				gl.deleteTexture(map.texture);
+				gl.deleteFramebuffer(map.buffer);
+			}
 			gl.getExtension('WEBGL_lose_context')?.loseContext();
 		};
 	});
@@ -807,7 +703,6 @@ void main() {
 
 <div bind:this={container} class="dither" aria-hidden="true">
 	<canvas bind:this={canvas}></canvas>
-	{#if art && artLabel}<div bind:this={tip} class="tip">{artLabel}</div>{/if}
 </div>
 
 <style>
@@ -816,25 +711,6 @@ void main() {
 		width: 100%;
 		height: 100%;
 		overflow: hidden;
-	}
-	.tip {
-		position: absolute;
-		top: 0;
-		left: 0;
-		z-index: 1;
-		padding: 0.4rem 0.7rem;
-		border: 1px solid var(--color-brand-text);
-		background: var(--color-backing);
-		color: var(--color-ink);
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		white-space: nowrap;
-		pointer-events: none;
-		opacity: 0;
-		transition: opacity 0.12s;
-	}
-	.tip:global(.on) {
-		opacity: 1;
 	}
 	canvas {
 		position: absolute;

@@ -17,6 +17,16 @@ test.describe('signed in', () => {
 			.toEqual({ nickname: 'boss' });
 	});
 
+	test('the homepage links to the dashboard and its avatar opens settings', async ({ page }) => {
+		await page.goto('/');
+		await expect(
+			page.getByRole('link', { name: /dashboard/i, includeHidden: true })
+		).toHaveAttribute('href', '/os');
+		await page.screenshot({ path: test.info().outputPath('home.png') });
+		await page.getByRole('button', { name: 'Settings' }).click();
+		await expect(page.getByRole('dialog').getByRole('tab', { name: 'Profile' })).toBeVisible();
+	});
+
 	test('users -> keys -> entries drill-down', async ({ page }) => {
 		await page.goto('/os');
 		await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();

@@ -35,6 +35,6 @@
 	</p>
 	<div class="mt-5 flex justify-end gap-2">
 		<button type="button" class="btn" onclick={() => dialog?.close()}>{t('Later')}</button>
-		<a href={resolve('/security')} class="btn btn-primary">{t('Set up now')}</a>
+		<a href={resolve('/(auth)/security')} class="btn btn-primary">{t('Set up now')}</a>
 	</div>
 </dialog>

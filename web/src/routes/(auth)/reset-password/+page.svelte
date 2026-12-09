@@ -53,7 +53,7 @@
 		title={t('Link expired')}
 		subtitle={t('This reset link is invalid or has already been used.')}
 	>
-		<a href={resolve('/login')} class="btn btn-primary py-2.5">{t('Request a new link')}</a>
+		<a href={resolve('/(auth)/login')} class="btn btn-primary py-2.5">{t('Request a new link')}</a>
 	</AuthShell>
 {:else}
 	<AuthShell title={t('New password')}>

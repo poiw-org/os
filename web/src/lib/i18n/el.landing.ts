@@ -15,6 +15,7 @@ export const landing: Record<string, string> = {
 	'The po/iw lab is an open space where anyone can turn an idea of theirs into something real, using the supplies and equipment we provide.':
 		'Το εργαστήριο του po/iw είναι ένας ανοιχτός χώρος όπου κάθε άτομο μπορεί να κάνει πράξη μια ιδέα του, με τα αναλώσιμα και τον εξοπλισμό που διαθέτουμε.',
 	'Open OS': 'Άνοιγμα OS',
+	'Go to your dashboard': 'Στον πίνακα ελέγχου σου',
 	"What's this about?": 'Τι φάση;',
 	'Ask, suggest, act.': 'Ρώτησε, πρότεινε, δράσε.',
 	'We want a good place for learning at every age, where student members trade ideas and questions.':
