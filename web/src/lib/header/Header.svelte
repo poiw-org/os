@@ -30,7 +30,9 @@
 </script>
 
 {#snippet brand()}
-	<a href={resolve('/os')} class="label"><OsLabel /></a>
+	<a href={resolve('/os')} class="label"
+		><OsLabel />{#if user?.isAdmin}<span class="admin-mark">{t('Admin')}</span>{/if}</a
+	>
 {/snippet}
 
 <header id="menu" class="bar full app-bar print:hidden">
@@ -106,3 +108,26 @@
 		}}
 	/>
 {/if}
+
+<style>
+	/* Y2K chrome plate: skewed, glossy, with a hard extruded edge for depth. */
+	.admin-mark {
+		display: inline-block;
+		padding: 0.2em 0.55em 0.15em;
+		transform: skewX(-14deg);
+		font: italic 800 0.75rem/1 var(--font-sans);
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		color: oklch(98% 0.01 295);
+		text-shadow: 0 1px 0 oklch(30% 0.15 295);
+		background:
+			linear-gradient(180deg, oklch(100% 0 0 / 0.55) 0 45%, transparent 50%),
+			linear-gradient(180deg, var(--color-brand-hover), var(--color-brand) 55%, oklch(36% 0.16 295));
+		border: 1px solid oklch(85% 0.08 295);
+		box-shadow:
+			1px 1px 0 oklch(38% 0.16 295),
+			2px 2px 0 oklch(32% 0.15 295),
+			3px 3px 0 oklch(26% 0.12 295),
+			4px 5px 6px oklch(0% 0 0 / 0.45);
+	}
+</style>

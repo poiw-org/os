@@ -2,6 +2,7 @@
 export const shell: Record<string, string> = {
 	// Header and menu
 	Firmware: 'Firmware',
+	Admin: 'Admin',
 	Apps: 'Εφαρμογές',
 	'My keys': 'Τα κλειδιά μου',
 	'Remote unlock': 'Απομακρυσμένο ξεκλείδωμα',
