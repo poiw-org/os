@@ -112,7 +112,7 @@
 <style>
 	/* Y2K chrome plate: skewed, glossy, with a hard extruded edge for depth. */
 	.admin-mark {
-		display: inline-block;
+		display: none;
 		padding: 0.2em 0.55em 0.15em;
 		transform: skewX(-14deg);
 		font: italic 800 0.75rem/1 var(--font-sans);
@@ -129,5 +129,11 @@
 			2px 2px 0 oklch(32% 0.15 295),
 			3px 3px 0 oklch(26% 0.12 295),
 			4px 5px 6px oklch(0% 0 0 / 0.45);
+	}
+	/* Desktop only, matching the bar's .only-md breakpoint. */
+	@media (min-width: 768px) {
+		.admin-mark {
+			display: inline-block;
+		}
 	}
 </style>
