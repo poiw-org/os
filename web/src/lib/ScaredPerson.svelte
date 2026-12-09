@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	// Someone shaking with their hands on their face in front of a black box nobody can see inside.
+	// An android shaking with its hands on its face in front of a black box nobody can see inside.
 	// Drawn in the onboarding scenes' style. Reduced motion gets the same picture, held still.
 	let host: HTMLDivElement;
 	let loaded = $state(false);
@@ -11,7 +11,7 @@
 		const [
 			THREE,
 			{ RoundedBoxGeometry },
-			{ canvasTexture, createStage, solid, person, spring, stepSprings, snapSprings }
+			{ canvasTexture, createStage, solid, android, spring, stepSprings, snapSprings }
 		] = await Promise.all([
 			import('three'),
 			import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
@@ -42,7 +42,7 @@
 				})
 			);
 
-		const scared = person('--color-yellow-500', 0xe8b98f, 0x3a2a20);
+		const scared = android('--color-yellow-500');
 		scared.group.position.x = -0.8;
 		scared.group.rotation.y = 0.4;
 		scared.left.rotation.set(-2.65, 0, 0.28);

@@ -51,7 +51,7 @@
 				snapSprings,
 				settled,
 				solid,
-				person
+				android
 			}
 		] = await Promise.all([
 			import('three'),
@@ -89,7 +89,7 @@
 			room.add(frame, art);
 		});
 
-		// A speech bubble whose tail points at the person below it, drawn white in every theme.
+		// A speech bubble whose tail points at the android below it, drawn white in every theme.
 		const bubbleShape = canvasTexture(320, 260, (c) => {
 			c.fillStyle = 'rgb(255 255 255)';
 			c.beginPath();
@@ -143,13 +143,13 @@
 		};
 
 		// Scene 0: hello.
-		const greeter = person('--color-brand-text', 0xe8b98f, 0x3a2a20);
+		const greeter = android('--color-brand-text');
 		room.add(greeter.group);
 
 		// Scene 1: at the desk, turning the pages of an open book.
 		const studyAt = new THREE.Group();
 		studyAt.position.x = SPACING;
-		const reader = person('--color-yellow-500', 0x9c6b47, 0x17110d);
+		const reader = android('--color-yellow-500');
 		reader.group.position.set(0, -0.08, -0.85);
 		reader.head.rotation.x = 0.3;
 		reader.left.rotation.set(-1.15, 0, 0.18);
@@ -209,10 +209,10 @@
 		// Scene 2: the conversation. `bubble` positions are inside this group.
 		const chatAt = new THREE.Group();
 		chatAt.position.x = SPACING * 2;
-		const speaker = person('--color-green-700', 0xf2d0ae, 0x7a4a24);
+		const speaker = android('--color-green-700');
 		speaker.group.position.x = -1.05;
 		speaker.group.rotation.y = 0.65;
-		const listener = person('--color-brand-text', 0xc58c5e, 0x24201e);
+		const listener = android('--color-brand-text');
 		listener.group.position.x = 1.05;
 		listener.group.rotation.y = -0.65;
 
@@ -243,7 +243,7 @@
 		// Scene 3: soldering at a workbench, with tools on a pegboard behind.
 		const benchAt = new THREE.Group();
 		benchAt.position.x = SPACING * 3;
-		const maker = person('--color-yellow-500', 0xd8a274, 0x5a3a1c);
+		const maker = android('--color-yellow-500');
 		maker.group.position.z = -0.85;
 		maker.head.rotation.x = 0.3;
 		maker.left.rotation.set(-1.4, 0, 0.2);
@@ -333,7 +333,7 @@
 		// Scene 4: the account. An email and a password go in, and the padlock clicks shut.
 		const accountAt = new THREE.Group();
 		accountAt.position.x = SPACING * 4;
-		const signer = person('--color-green-700', 0xe8b98f, 0x2a1d14);
+		const signer = android('--color-green-700');
 		signer.group.position.x = -1.2;
 		signer.group.rotation.y = 0.4;
 

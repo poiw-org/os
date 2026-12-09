@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 
-	// The small three.js scene in the style of the onboarding one: a few people wave beside a door,
+	// The small three.js scene in the style of the onboarding one: a few androids wave beside a door,
 	// a key floats toward it, and hearts drift up. `locked` shuts the door and hangs a padlock on it.
 	let { locked = false, class: size = '' }: { locked?: boolean; class?: string } = $props();
 
@@ -10,7 +10,7 @@
 	let unsupported = $state(false);
 
 	async function start(host: HTMLDivElement, locked: boolean) {
-		const [THREE, { RoundedBoxGeometry }, { canvasTexture, createStage, solid, person }] =
+		const [THREE, { RoundedBoxGeometry }, { canvasTexture, createStage, solid, android }] =
 			await Promise.all([
 				import('three'),
 				import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
@@ -69,9 +69,9 @@
 
 		// The welcoming committee.
 		const crowd = [
-			{ p: person('--color-yellow-500', 0xd8a274, 0x5a3a1c), x: -3.0, turn: 0.35, phase: 0 },
-			{ p: person('--color-green-700', 0xf2d0ae, 0x7a4a24), x: -1.8, turn: 0.15, phase: 1.3 },
-			{ p: person('--color-brand-text', 0xc58c5e, 0x24201e), x: -0.6, turn: -0.1, phase: 2.4 }
+			{ p: android('--color-yellow-500'), x: -3.0, turn: 0.35, phase: 0 },
+			{ p: android('--color-green-700'), x: -1.8, turn: 0.15, phase: 1.3 },
+			{ p: android('--color-brand-text'), x: -0.6, turn: -0.1, phase: 2.4 }
 		];
 		for (const { p, x, turn } of crowd) {
 			p.group.position.x = x;

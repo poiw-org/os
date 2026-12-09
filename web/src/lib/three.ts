@@ -2,6 +2,7 @@ import {
 	CanvasTexture,
 	CapsuleGeometry,
 	Color,
+	CylinderGeometry,
 	DirectionalLight,
 	Group,
 	HemisphereLight,
@@ -12,12 +13,12 @@ import {
 	SphereGeometry,
 	SRGBColorSpace,
 	Texture,
-	TorusGeometry,
 	Vector3,
 	WebGLRenderer,
 	type Material,
 	type Object3D
 } from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 // The shared language of the three.js scenes: tokens as colours, the lighting, springs, and a
 // stage that renders only while something moves. Import this module dynamically, like three
@@ -46,47 +47,61 @@ export const solid = (colour: string | number, roughness = 0.65) =>
 		roughness
 	});
 
-/** The cast of the scenes: a smiling capsule person with a head and two arms that can be posed. */
-export const person = (shirt: string, skin: number, hair: number) => {
+/**
+ * The cast of the scenes: a graphite android with a visor, a head and two arms that can be posed.
+ * `accent` (a token) marks its chest plate, shoulders and ears so the cast tell apart.
+ */
+export const android = (accent: string) => {
 	const group = new Group();
-	const shirtMaterial = solid(shirt);
-	const skinMaterial = solid(skin, 0.75);
-	const torso = new Mesh(new CapsuleGeometry(0.34, 0.75, 8, 24), shirtMaterial);
+	const shell = solid('--color-gray-300', 0.45);
+	const dark = solid(0x1c1a24, 0.3);
+	const trim = solid(accent, 0.5);
+	const torso = new Mesh(new CapsuleGeometry(0.34, 0.75, 8, 24), shell);
 	torso.position.y = 0.75;
+	const chest = new Mesh(new RoundedBoxGeometry(0.36, 0.3, 0.06, 2, 0.025), trim);
+	chest.position.set(0, 0.95, 0.33);
 
 	const head = new Group();
 	head.position.y = 1.72;
-	const face = new Mesh(new SphereGeometry(0.33, 32, 24), skinMaterial);
-	const hairCap = new Mesh(
-		new SphereGeometry(0.345, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.47),
-		solid(hair, 0.85)
-	);
-	hairCap.rotation.x = -0.25;
-	const eyeMaterial = solid(0x1c1a24, 0.3);
+	const skull = new Mesh(new RoundedBoxGeometry(0.62, 0.56, 0.56, 3, 0.12), shell);
+	const visor = new Mesh(new RoundedBoxGeometry(0.5, 0.22, 0.06, 2, 0.03), dark);
+	visor.position.set(0, 0.03, 0.27);
+	const eyeMaterial = solid('--color-brand-text', 0.4);
 	const eyes = [-0.11, 0.11].map((x) => {
-		const eye = new Mesh(new SphereGeometry(0.035, 12, 12), eyeMaterial);
-		eye.position.set(x, 0.03, 0.31);
+		const eye = new Mesh(new SphereGeometry(0.04, 12, 12), eyeMaterial);
+		eye.position.set(x, 0.03, 0.3);
 		head.add(eye);
 		return eye;
 	});
-	const smile = new Mesh(new TorusGeometry(0.09, 0.013, 8, 20, Math.PI * 0.8), eyeMaterial);
-	smile.rotation.z = Math.PI + Math.PI * 0.1;
-	smile.position.set(0, -0.06, 0.31);
-	head.add(face, hairCap, smile);
+	// A speaker slot where a mouth would be; scenes may swap it out.
+	const smile = new Mesh(new RoundedBoxGeometry(0.18, 0.03, 0.03, 1, 0.01), dark);
+	smile.position.set(0, -0.15, 0.28);
+	for (const side of [-1, 1]) {
+		const ear = new Mesh(new CylinderGeometry(0.09, 0.09, 0.06, 20), trim);
+		ear.rotation.z = Math.PI / 2;
+		ear.position.x = side * 0.32;
+		head.add(ear);
+	}
+	const mast = new Mesh(new CylinderGeometry(0.015, 0.015, 0.18, 8), dark);
+	mast.position.y = 0.36;
+	const tip = new Mesh(new SphereGeometry(0.04, 12, 12), trim);
+	tip.position.y = 0.47;
+	head.add(skull, visor, smile, mast, tip);
 
 	const arm = (side: number) => {
 		const pivot = new Group();
 		pivot.position.set(side * 0.42, 1.2, 0);
-		const limb = new Mesh(new CapsuleGeometry(0.095, 0.5, 6, 16), shirtMaterial);
+		const shoulder = new Mesh(new SphereGeometry(0.13, 16, 12), trim);
+		const limb = new Mesh(new CapsuleGeometry(0.085, 0.5, 6, 16), shell);
 		limb.position.y = -0.3;
-		const hand = new Mesh(new SphereGeometry(0.11, 16, 12), skinMaterial);
+		const hand = new Mesh(new SphereGeometry(0.1, 16, 12), dark);
 		hand.position.y = -0.66;
-		pivot.add(limb, hand);
+		pivot.add(shoulder, limb, hand);
 		group.add(pivot);
 		return pivot;
 	};
 
-	group.add(torso, head);
+	group.add(torso, chest, head);
 	return { group, head, eyes, smile, left: arm(-1), right: arm(1) };
 };
 

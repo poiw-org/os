@@ -3,7 +3,7 @@
 	import { t } from '#lib/i18n.svelte.ts';
 
 	// Shown to anyone with no active key: a warm nudge to the Discord, where the team hands them out.
-	// The picture is KeyInviteStage: people wave beside a door that is slightly open.
+	// The picture is KeyInviteStage: androids wave beside a door that is slightly open.
 </script>
 
 <section
