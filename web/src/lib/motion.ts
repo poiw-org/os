@@ -113,6 +113,60 @@ export const swapIn = (node: Element) =>
 	fly(node, { y: reduced() ? 0 : 8, duration: reduced() ? 0 : 260, easing: easeOut });
 export const swapOut = (node: Element) => fade(node, { duration: reduced() ? 0 : 120 });
 
+/**
+ * Leaving for another app once signed in to it: the panel shrinks away and the vapor flows into
+ * where it was, the screen holds a moment, then draws back and washes out to white, and only then
+ * does the browser go. Blur stands in for motion blur, strongest while things move fastest.
+ */
+export const departTo = async (url: string) => {
+	if (!reduced()) {
+		const panel = document.querySelector<HTMLElement>('.scene-panel');
+		const shrink = panel?.animate(
+			[
+				{ transform: 'scale(1)', opacity: 1, filter: 'blur(0)' },
+				{ transform: 'scale(0.82)', opacity: 0.45, filter: 'blur(3px)', offset: 0.35 },
+				// Gone from sight here; it keeps shrinking so the vapor it holds back can flow in.
+				{ transform: 'scale(0.6)', opacity: 0, filter: 'blur(6px)', offset: 0.6 },
+				{ transform: 'scale(0.01)', opacity: 0, filter: 'blur(6px)' }
+			],
+			{ duration: 900, easing: 'cubic-bezier(0.55, 0, 0.45, 1)', fill: 'forwards' }
+		);
+		await shrink?.finished;
+		await new Promise((done) => setTimeout(done, 1300));
+		const veil = document.createElement('div');
+		veil.className = 'depart-veil';
+		// Outside the body, which draws back while the veil stays over the whole screen.
+		document.documentElement.append(veil);
+		const { body } = document;
+		body.style.transformOrigin = `50% ${scrollY + innerHeight / 2}px`;
+		const back = body.animate(
+			[
+				{ transform: 'scale(1)', filter: 'blur(0)' },
+				{ transform: 'scale(0.92)', filter: 'blur(4px)', offset: 0.5 },
+				{ transform: 'scale(0.86)', filter: 'blur(10px)' }
+			],
+			{ duration: 1000, easing: 'cubic-bezier(0.45, 0, 0.55, 1)', fill: 'forwards' }
+		);
+		const wash = veil.animate([{ opacity: 0 }, { opacity: 1 }], {
+			duration: 1000,
+			easing: 'cubic-bezier(0.55, 0, 0.75, 0.6)',
+			fill: 'forwards'
+		});
+		// Back from the app (the page restored as it was left): show the screen again.
+		addEventListener(
+			'pageshow',
+			(event) => {
+				if (!event.persisted) return;
+				for (const animation of [shrink, back, wash]) animation?.cancel();
+				veil.remove();
+			},
+			{ once: true }
+		);
+		await wash.finished;
+	}
+	window.location.href = url;
+};
+
 /** A section that appears under existing content opens up instead of making the layout jump. */
 export const reveal = (node: Element) =>
 	slide(node, { duration: reduced() ? 0 : 320, easing: easeOut });

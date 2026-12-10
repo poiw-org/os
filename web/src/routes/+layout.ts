@@ -9,7 +9,8 @@ import type { LayoutLoad } from './$types';
 export const ssr = false;
 export const prerender = true;
 
-const publicRoutes = ['/', '/login', '/reset-password', '/onboarding'];
+// /login-test only exists in development (its own load turns it away otherwise).
+const publicRoutes = ['/', '/login', '/reset-password', '/onboarding', '/login-test'];
 // Only admins manage users and keys; members see their own keys at /os/keys.
 const adminRoutes = ['/os/users', '/os/keys/create', '/os/firmware', '/os/oauth'];
 

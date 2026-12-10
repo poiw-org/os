@@ -20,10 +20,10 @@
 
 	// Leaving a page fades it out while the next one rises in on its own (.rise/.stagger). Same-page
 	// navigations (a ?type= change) and reduced motion skip it.
-	// The sign-in screens and the OS sit in one vapor scene; the home page and the consent screen bring
-	// their own full-bleed layout.
+	// The sign-in screens (the consent screen among them) and the OS sit in one vapor scene; the home
+	// page brings its own full-bleed layout.
 	const inAuth = (id: string | null | undefined) => id?.startsWith('/(auth)') ?? false;
-	const isBare = (path: string) => ['/', '/oauth/consent'].includes(path);
+	const isBare = (path: string) => path === '/';
 	type Place = { route: { id: string | null }; url: URL } | null;
 	const sceneOf = (to: Place) =>
 		!to || isBare(to.url.pathname) ? 'bare' : inAuth(to.route.id) ? 'auth' : 'os';

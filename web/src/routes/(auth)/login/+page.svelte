@@ -17,7 +17,7 @@
 	import LabRefusal from '#lib/auth/LabRefusal.svelte';
 	import QuickUnlock from '#lib/auth/QuickUnlock.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
-	import { arrive, reveal as unfold } from '#lib/motion.ts';
+	import { arrive, departTo, reveal as unfold } from '#lib/motion.ts';
 	import { supabase } from '#lib/supabase.ts';
 
 	type Mode = 'signin' | 'reset';
@@ -91,7 +91,7 @@
 		// Allowed before: Supabase has already approved it, so carry on to the app.
 		if (!('authorization_id' in data)) {
 			takeReturn();
-			window.location.href = data.redirect_url;
+			await departTo(data.redirect_url);
 			return true;
 		}
 		if (!(await labAccessRefused(data.client.id, data.user.id))) return false;
@@ -217,7 +217,8 @@
 		{#if mode === 'signin'}
 			<p class="text-gray-400">
 				{t('No account?')}
-				<a href={resolve('/(auth)/onboarding')} class="text-brand-text underline">{t('Register')}</a>
+				<a href={resolve('/(auth)/onboarding')} class="text-brand-text underline">{t('Register')}</a
+				>
 			</p>
 		{:else}
 			<p class="text-gray-400">

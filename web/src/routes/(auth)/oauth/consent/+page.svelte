@@ -6,6 +6,7 @@
 	import AuthShell from '#lib/auth/AuthShell.svelte';
 	import LabRefusal from '#lib/auth/LabRefusal.svelte';
 	import { labAccessRefused, signOut } from '#lib/auth.ts';
+	import { departTo } from '#lib/motion.ts';
 	import { supabase } from '#lib/supabase.ts';
 
 	// Supabase's OAuth server sends people here (the Site URL plus the Authorization Path) when an app
@@ -33,9 +34,11 @@
 	const scopes = $derived(details?.scope.split(' ').filter(Boolean) ?? []);
 	const destination = $derived(details ? new URL(details.redirect_uri).host : '');
 
+	// The screen stays as it was while it goes; only a screen reader hears where to.
 	const go = (url: string) => {
 		leaving = true;
-		window.location.href = url;
+		busy = true;
+		void departTo(url);
 	};
 
 	onMount(async () => {
@@ -85,10 +88,11 @@
 	title={details ? t('Sign in to {app}', { app: details.client.name }) : t('Sign in to an app')}
 	subtitle={details ? t('as {email}', { email: details.user.email }) : undefined}
 >
+	{#if leaving}
+		<p role="status" class="sr-only">{t('Taking you back to the app…')}</p>
+	{/if}
 	{#if error}
 		<p class="text-red-400" role="alert">{error}</p>
-	{:else if leaving}
-		<p role="status" class="text-gray-400">{t('Taking you back to the app…')}</p>
 	{:else if !details}
 		<p role="status" class="text-gray-400">{t('Checking the request…')}</p>
 	{:else}

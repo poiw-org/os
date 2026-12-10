@@ -523,6 +523,15 @@ dialog.sheet[open]::backdrop {
 	animation-fill-mode: backwards;
 }
 
+/* What the screen washes out to on the way to another app (departTo in lib/motion.ts). */
+.depart-veil {
+	position: fixed;
+	inset: 0;
+	z-index: 2147483647;
+	background: white;
+	pointer-events: none;
+}
+
 /* The OS sheet: it runs off the bottom of the screen, so it has no bottom edge. It clips rather than
    hides what overflows, so the header can still stick to the top. */
 .os-sheet {
