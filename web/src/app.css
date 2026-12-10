@@ -411,102 +411,60 @@ dialog.sheet[open]::backdrop {
 }
 
 /* Into and out of the sign-in scene or the OS (data-scene, set by the root layout for one
-   transition). The home page is a heavy door living below the screen: it falls open to uncover what
-   is behind it, or is slammed shut up over it. Either way it speeds up until it hits (at 56%), then
-   bounces and rattles to rest. */
-:root[data-scene='enter']::view-transition,
-:root[data-scene='leave']::view-transition {
-	/* What shows past an edge while the screen shakes. */
-	background: var(--color-backing);
+   transition): the home page shrinks into the panel, or grows out of it. The root layout drives every
+   piece from the panel's measured box. From the bottom up: the vapor, the surface changing shape, the
+   home page riding in it, and the panel's contents. */
+:root:is([data-scene='enter'], [data-scene='leave']) .vapor {
+	view-transition-name: vapor;
 }
-:root[data-scene='enter']::view-transition-old(root) {
-	z-index: 1;
-	animation: home-down 760ms linear both;
+:root:is([data-scene='enter'], [data-scene='leave']) .scene-panel {
+	view-transition-name: scene-panel;
 }
-:root[data-scene='enter']::view-transition-new(root) {
-	animation: slam-shake 760ms linear both;
+.scene-fill {
+	position: fixed;
+	inset: 0;
+	background: var(--color-paper);
+	pointer-events: none;
+	view-transition-name: scene-surface;
 }
-:root[data-scene='leave']::view-transition-old(root) {
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(*),
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-old(*),
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-new(*) {
 	animation: none;
 }
-:root[data-scene='leave']::view-transition-new(root) {
-	animation: home-up 760ms linear both;
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(scene-surface),
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(root),
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(scene-panel) {
+	transform-origin: 0 0;
 }
-/* It comes up already filled in, not building itself on the way. */
-:root[data-scene='leave'] .console .rise,
-:root[data-scene='leave'] .console .stagger > * {
-	animation-delay: 0s;
-	animation-duration: 1ms;
+/* The pages slide past each other inside their boxes, not over the vapor. */
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(root),
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(scene-panel) {
+	overflow: clip;
 }
-@keyframes home-down {
-	0% {
-		transform: translateY(0);
-		animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
-	}
-	56%,
-	84%,
-	100% {
-		transform: translateY(100%);
-		animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
-	}
-	/* The bounce off the floor. */
-	70% {
-		transform: translateY(calc(100% - 14px));
-		animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
-	}
-	91% {
-		transform: translateY(calc(100% - 3px));
-	}
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(vapor) {
+	z-index: 1;
 }
-@keyframes home-up {
-	0% {
-		transform: translateY(100%);
-		animation-timing-function: cubic-bezier(0.55, 0, 1, 0.6);
-	}
-	56% {
-		transform: translate(0, 0);
-	}
-	/* Off the frame and back, never above it, which would show a gap at the bottom. */
-	64% {
-		transform: translate(-2px, 10px);
-	}
-	72% {
-		transform: translate(2px, 0);
-	}
-	79% {
-		transform: translate(-1px, 4px);
-	}
-	86% {
-		transform: translate(1px, 0);
-	}
-	93% {
-		transform: translate(0, 1px);
-	}
-	100% {
-		transform: translate(0, 0);
-	}
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(scene-surface) {
+	z-index: 2;
 }
-@keyframes slam-shake {
-	0%,
-	56%,
-	100% {
-		transform: translate(0, 0);
-	}
-	61% {
-		transform: translate(-2px, 5px);
-	}
-	68% {
-		transform: translate(2px, -3px);
-	}
-	75% {
-		transform: translate(-1px, 2px);
-	}
-	83% {
-		transform: translate(1px, -1px);
-	}
-	91% {
-		transform: translate(0, 0);
-	}
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(root) {
+	z-index: 3;
+}
+:root:is([data-scene='enter'], [data-scene='leave'])::view-transition-group(scene-panel) {
+	z-index: 4;
+}
+/* The sign-in side's root is only the bare background, which would cover the vapor. */
+:root[data-scene='enter']::view-transition-new(root),
+:root[data-scene='leave']::view-transition-old(root) {
+	display: none;
+}
+/* Both ends of the fold are drawn at rest, not building themselves while it runs: the panel rising
+   into place afterwards would move it off the box the fold has just landed on. */
+:root:is([data-scene='enter'], [data-scene='leave']) .console .rise,
+:root:is([data-scene='enter'], [data-scene='leave']) .console .stagger > * {
+	/* Already over when they start, and still over once the scene ends and their own delay returns. */
+	animation-delay: -10s;
 }
 
 /* The header goes with whatever page it is on in these, not on a layer of its own. */
