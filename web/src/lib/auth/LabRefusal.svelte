@@ -16,7 +16,7 @@
 	</p>
 	<p class="text-sm text-gray-400">
 		{t(
-			'Come say hi on Discord and the team will gladly sort you out. Once you have lab access, just come back and sign in again.'
+			'Come say hi on Discord and the admin team will help you out. Once you have lab access, sign in again.'
 		)}
 	</p>
 	<a

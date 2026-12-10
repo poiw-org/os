@@ -30,7 +30,6 @@
 	// The app is for people with an active key and this person has none: the request is denied on the
 	// spot (the `oidc` function would refuse their token anyway) and the screen says why.
 	let turnedAway = $state(false);
-	let deniedUrl = $state<string>();
 
 	const scopes = $derived(details?.scope.split(' ').filter(Boolean) ?? []);
 	const destination = $derived(details ? new URL(details.redirect_uri).host : '');
@@ -53,7 +52,7 @@
 		else if (!('authorization_id' in data)) go(data.redirect_url);
 		else {
 			turnedAway = await labAccessRefused(data.client.id, data.user.id);
-			if (turnedAway) deniedUrl = await denyAuthorization(authorizationId);
+			if (turnedAway) await denyAuthorization(authorizationId);
 			details = data;
 		}
 	});
@@ -117,25 +116,17 @@
 						{ destination }
 					)}
 				</p>
-			{/if}
-			<div class="flex gap-2">
-				<button
-					type="button"
-					class="key flex-1"
-					disabled={busy}
-					onclick={() => (deniedUrl ? go(deniedUrl) : decide(false))}
-					>{turnedAway ? t('Back to the app') : t('Deny')}</button
-				>
-				{#if !turnedAway}
+				<div class="flex gap-2">
+					<button type="button" class="key flex-1" disabled={busy} onclick={() => decide(false)}
+						>{t('Deny')}</button
+					>
 					<button
 						type="button"
 						class="key key-signal flex-1"
 						disabled={busy}
 						onclick={() => decide(true)}>{t('Allow')}</button
 					>
-				{/if}
-			</div>
-			{#if !turnedAway}
+				</div>
 				<button
 					type="button"
 					class="self-start text-sm text-gray-400 underline"

@@ -28,8 +28,8 @@ export const auth: Record<string, string> = {
 	// Lab refusal
 	'Access to {app} denied. Only active members with lab access have access to this app, and this account doesn’t have it.':
 		'Η πρόσβαση στο {app} απορρίφθηκε. Πρόσβαση σε αυτή την εφαρμογή έχουν μόνο ενεργά μέλη με πρόσβαση στο εργαστήριο, και αυτός ο λογαριασμός δεν έχει.',
-	'Come say hi on Discord and the team will gladly sort you out. Once you have lab access, just come back and sign in again.':
-		'Πέρνα να πεις γεια στο Discord και η ομάδα θα το τακτοποιήσει με χαρά. Μόλις αποκτήσεις πρόσβαση στο εργαστήριο, γύρνα και συνδέσου ξανά.',
+	'Come say hi on Discord and the admin team will help you out. Once you have lab access, sign in again.':
+		'Πέρνα από το Discord και η ομάδα διαχείρισης θα σε βοηθήσει. Μόλις αποκτήσεις πρόσβαση στο εργαστήριο, συνδέσου ξανά.',
 	'Say hi on Discord ♥': 'Πες γεια στο Discord ♥',
 
 	// Quick unlock
@@ -83,7 +83,6 @@ export const auth: Record<string, string> = {
 		'Το {app} θέλει να χρησιμοποιήσει τον λογαριασμό σου στο po/iw για να σε συνδέσει. Θα μπορεί:',
 	'It cannot open the door, see your keys or use the OS. Afterwards you go to {destination}. You can disconnect it any time in Settings.':
 		'Δεν μπορεί να ανοίξει την πόρτα, να δει τα κλειδιά σου ή να χρησιμοποιήσει το OS. Μετά θα πας στο {destination}. Μπορείς να την αποσυνδέσεις όποτε θέλεις από τις Ρυθμίσεις.',
-	'Back to the app': 'Πίσω στην εφαρμογή',
 
 	// Small bits
 	'Manousos Mikrotsipakis': 'Μανούσος Μικροτσιπάκης',
