@@ -5,7 +5,7 @@
 	import { t } from '#lib/i18n.svelte.ts';
 	import AuthShell from '#lib/auth/AuthShell.svelte';
 	import LabRefusal from '#lib/auth/LabRefusal.svelte';
-	import { denyAuthorization, labAccessRefused, signOut } from '#lib/auth.ts';
+	import { authorizationDetails, denyAuthorization, labAccessRefused, signOut } from '#lib/auth.ts';
 	import { departTo } from '#lib/motion.ts';
 	import { supabase } from '#lib/supabase.ts';
 
@@ -47,8 +47,7 @@
 			error = t('This link is missing its sign-in request. Start again from the app.');
 			return;
 		}
-		const { data, error: failure } =
-			await supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+		const { data, error: failure } = await authorizationDetails(authorizationId);
 		if (failure) error = t('{message}. Start again from the app.', { message: failure.message });
 		// Already allowed earlier for these permissions: Supabase answers with where to go straight away.
 		else if (!('authorization_id' in data)) go(data.redirect_url);
@@ -120,7 +119,11 @@
 				</p>
 			{/if}
 			<div class="flex gap-2">
-				<button type="button" class="key flex-1" disabled={busy} onclick={() => (deniedUrl ? go(deniedUrl) : decide(false))}
+				<button
+					type="button"
+					class="key flex-1"
+					disabled={busy}
+					onclick={() => (deniedUrl ? go(deniedUrl) : decide(false))}
 					>{turnedAway ? t('Back to the app') : t('Deny')}</button
 				>
 				{#if !turnedAway}

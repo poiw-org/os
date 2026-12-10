@@ -143,6 +143,22 @@ export async function labAccessRefused(clientId: string, userId: string) {
 	return !!app.data?.length && !role.data?.length;
 }
 
+/**
+ * An app's sign-in request. Supabase skips the consent screen for an app the user allowed before, so
+ * first forget any such approval of a lab-only app this user may not use (now, or any more): the
+ * request then comes back pending and the lab-access check denies it here, instead of the user being
+ * sent on to an app whose token request Supabase refuses.
+ */
+export async function authorizationDetails(authorizationId: string) {
+	const userId = (await supabase.auth.getSession()).data.session?.user.id;
+	const { data: grants } = await supabase.auth.oauth.listGrants();
+	if (userId)
+		for (const { client } of grants ?? [])
+			if (await labAccessRefused(client.id, userId))
+				await supabase.auth.oauth.revokeGrant({ clientId: client.id });
+	return supabase.auth.oauth.getAuthorizationDetails(authorizationId);
+}
+
 /** Denies an app's sign-in request outright; resolves to where the app expects to hear "no", if anywhere. */
 export async function denyAuthorization(authorizationId: string) {
 	const { data } = await supabase.auth.oauth.denyAuthorization(authorizationId, {

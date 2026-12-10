@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import { onMount } from 'svelte';
 	import {
+		authorizationDetails,
 		getCurrentUser,
 		denyAuthorization,
 		labAccessRefused,
@@ -19,7 +20,6 @@
 	import QuickUnlock from '#lib/auth/QuickUnlock.svelte';
 	import { t } from '#lib/i18n.svelte.ts';
 	import { arrive, departTo, reveal as unfold } from '#lib/motion.ts';
-	import { supabase } from '#lib/supabase.ts';
 
 	type Mode = 'signin' | 'reset';
 	const copy = (mode: Mode) =>
@@ -87,7 +87,7 @@
 		const user = id ? await getCurrentUser() : null;
 		if (!id || !user?.onboarded) return false;
 		if (user.needsCode || user.needsEmailCode || user.secondFactorEnforced) return false;
-		const { data } = await supabase.auth.oauth.getAuthorizationDetails(id);
+		const { data } = await authorizationDetails(id);
 		if (!data) return false;
 		// Allowed before: Supabase has already approved it, so carry on to the app.
 		if (!('authorization_id' in data)) {
