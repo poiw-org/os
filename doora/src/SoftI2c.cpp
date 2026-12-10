@@ -3,13 +3,13 @@
 #include <driver/gpio.h>
 
 namespace {
-// Bus timing: standard mode (about 100 kHz), well inside the PN532's 400 kHz limit, for margin on
-// long wires and weak pull-ups; stability over speed. START, STOP and the low half of each clock
-// take kHalfUs (standard mode needs 4.7 us low), the high half of a data clock kHighUs (4.0 us).
-// The master waits for SCL to really rise before timing the high half, so slow pull-ups stretch
-// the clock instead of shortening it.
-constexpr uint32_t kHalfUs = 5;
-constexpr uint32_t kHighUs = 5;
+// Bus timing: about 50 kHz, half of standard mode, for margin on long wires and weak pull-ups;
+// stability over speed (the PN532 has no minimum clock). START, STOP and the low half of each clock
+// take kHalfUs (standard mode needs at least 4.7 us low), the high half of a data clock kHighUs
+// (at least 4.0 us). The master waits for SCL to really rise before timing the high half, so slow
+// pull-ups stretch the clock instead of shortening it.
+constexpr uint32_t kHalfUs = 10;
+constexpr uint32_t kHighUs = 10;
 // Longest a slave may hold SCL low before the bus counts as stuck.
 constexpr uint32_t kStretchUs = 20000;
 
