@@ -5,7 +5,7 @@
 	import { t } from '#lib/i18n.svelte.ts';
 	import AuthShell from '#lib/auth/AuthShell.svelte';
 	import LabRefusal from '#lib/auth/LabRefusal.svelte';
-	import { labAccessRefused, signOut } from '#lib/auth.ts';
+	import { denyAuthorization, labAccessRefused, signOut } from '#lib/auth.ts';
 	import { departTo } from '#lib/motion.ts';
 	import { supabase } from '#lib/supabase.ts';
 
@@ -27,9 +27,10 @@
 	let error = $state('');
 	let leaving = $state(false);
 	let busy = $state(false);
-	// The app is for people with an active key and this person has none. The `oidc` function refuses
-	// their token anyway; this says so before they try.
+	// The app is for people with an active key and this person has none: the request is denied on the
+	// spot (the `oidc` function would refuse their token anyway) and the screen says why.
 	let turnedAway = $state(false);
+	let deniedUrl = $state<string>();
 
 	const scopes = $derived(details?.scope.split(' ').filter(Boolean) ?? []);
 	const destination = $derived(details ? new URL(details.redirect_uri).host : '');
@@ -53,6 +54,7 @@
 		else if (!('authorization_id' in data)) go(data.redirect_url);
 		else {
 			turnedAway = await labAccessRefused(data.client.id, data.user.id);
+			if (turnedAway) deniedUrl = await denyAuthorization(authorizationId);
 			details = data;
 		}
 	});
@@ -118,7 +120,7 @@
 				</p>
 			{/if}
 			<div class="flex gap-2">
-				<button type="button" class="key flex-1" disabled={busy} onclick={() => decide(false)}
+				<button type="button" class="key flex-1" disabled={busy} onclick={() => (deniedUrl ? go(deniedUrl) : decide(false))}
 					>{turnedAway ? t('Back to the app') : t('Deny')}</button
 				>
 				{#if !turnedAway}
@@ -130,12 +132,14 @@
 					>
 				{/if}
 			</div>
-			<button
-				type="button"
-				class="self-start text-sm text-gray-400 underline"
-				disabled={busy}
-				onclick={switchAccount}>{t('Not you? Use another account')}</button
-			>
+			{#if !turnedAway}
+				<button
+					type="button"
+					class="self-start text-sm text-gray-400 underline"
+					disabled={busy}
+					onclick={switchAccount}>{t('Not you? Use another account')}</button
+				>
+			{/if}
 		</div>
 	{/if}
 </AuthShell>

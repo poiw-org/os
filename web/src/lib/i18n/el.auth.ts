@@ -26,8 +26,8 @@ export const auth: Record<string, string> = {
 	'Back to sign in': 'Πίσω στη σύνδεση',
 
 	// Lab refusal
-	'We’d love to have you in {app}, but we can’t let you in just yet: it’s only for people who have access to the lab, and this account doesn’t.':
-		'Θα θέλαμε να σε έχουμε στο {app}, αλλά προς το παρόν δεν μπορούμε να σε αφήσουμε να μπεις: είναι μόνο για όσους έχουν πρόσβαση στο εργαστήριο, και αυτός ο λογαριασμός δεν έχει.',
+	'Access to {app} denied. Only active members with lab access have access to this app, and this account doesn’t have it.':
+		'Η πρόσβαση στο {app} απορρίφθηκε. Πρόσβαση σε αυτή την εφαρμογή έχουν μόνο ενεργά μέλη με πρόσβαση στο εργαστήριο, και αυτός ο λογαριασμός δεν έχει.',
 	'Come say hi on Discord and the team will gladly sort you out. Once you have lab access, just come back and sign in again.':
 		'Πέρνα να πεις γεια στο Discord και η ομάδα θα το τακτοποιήσει με χαρά. Μόλις αποκτήσεις πρόσβαση στο εργαστήριο, γύρνα και συνδέσου ξανά.',
 	'Say hi on Discord ♥': 'Πες γεια στο Discord ♥',

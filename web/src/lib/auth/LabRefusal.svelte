@@ -10,7 +10,7 @@
 	<KeyInviteStage locked class="h-40 w-full overflow-hidden rounded-md border bg-paper-2 sm:h-48" />
 	<p>
 		{t(
-			'We’d love to have you in {app}, but we can’t let you in just yet: it’s only for people who have access to the lab, and this account doesn’t.',
+			'Access to {app} denied. Only active members with lab access have access to this app, and this account doesn’t have it.',
 			{ app }
 		)}
 	</p>

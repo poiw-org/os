@@ -143,6 +143,14 @@ export async function labAccessRefused(clientId: string, userId: string) {
 	return !!app.data?.length && !role.data?.length;
 }
 
+/** Denies an app's sign-in request outright; resolves to where the app expects to hear "no", if anywhere. */
+export async function denyAuthorization(authorizationId: string) {
+	const { data } = await supabase.auth.oauth.denyAuthorization(authorizationId, {
+		skipBrowserRedirect: true
+	});
+	return data?.redirect_url;
+}
+
 export async function signIn(email: string, password: string) {
 	const { error } = await supabase.auth.signInWithPassword({ email, password });
 	if (error) throw error;

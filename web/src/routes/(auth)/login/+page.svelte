@@ -4,6 +4,7 @@
 	import { onMount } from 'svelte';
 	import {
 		getCurrentUser,
+		denyAuthorization,
 		labAccessRefused,
 		passkeysSupported,
 		pendingReturn,
@@ -95,6 +96,7 @@
 			return true;
 		}
 		if (!(await labAccessRefused(data.client.id, data.user.id))) return false;
+		await denyAuthorization(id);
 		takeReturn();
 		await signOut();
 		password = '';
